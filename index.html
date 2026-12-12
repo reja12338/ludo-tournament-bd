@@ -80,8 +80,8 @@
       </form>
 
       <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
-        <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 text-center text-xs text-emerald-300">
-          🎁 নতুন অ্যাকাউন্ট খুললেই পাচ্ছেন <span class="font-bold text-emerald-400">৳২০ টাকা</span> ফ্রি বোনাস!
+        <div id="reg-bonus-banner" class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 text-center text-xs text-emerald-300">
+          🎁 নতুন অ্যাকাউন্ট খুললেই পাচ্ছেন <span id="reg-bonus-text" class="font-bold text-emerald-400">৳২০ টাকা</span> ফ্রি বোনাস!
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">আপনার পুরো নাম</label>
@@ -145,7 +145,7 @@
           <span class="bg-amber-500 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded shrink-0">নোটিশ</span>
           <div class="overflow-hidden w-full">
             <p id="notice-text" class="text-xs text-amber-200 animate-marquee">
-              স্বাগতম! রুম কোড ছাড়াই সরাসরি ওয়েবসাইটে লুডু খেলুন। বিকাশ ও নগদে ডিপোজিট করলেই অটো ব্যালেন্স এড হবে এবং প্রতি রেফারে পাবেন ৳১০ টাকা বোনাস!
+              স্বাগতম! রুম কোড ছাড়াই সরাসরি ওয়েবসাইটে লুডু খেলুন।
             </p>
           </div>
         </div>
@@ -170,7 +170,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5">👥 রেফার করে আয় করুন</h3>
-              <p class="text-xs text-emerald-400 mt-0.5">প্রতি সফল রেফারে পাবেন ৳১০ টাকা বোনাস!</p>
+              <p class="text-xs text-emerald-400 mt-0.5">প্রতি সফল রেফারে পাবেন <span id="dash-ref-bonus">৳১০</span> টাকা বোনাস!</p>
             </div>
             <div class="text-right bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
               <p class="text-[10px] text-slate-400">মোট রেফার</p>
@@ -324,7 +324,7 @@
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 mb-1">টাকার পরিমাণ (সর্বনিম্ন ৳২০)</label>
+            <label class="block text-xs text-slate-400 mb-1">টাকার পরিমাণ (সর্বনিম্ন ৳<span id="min-dep-label">২০</span>)</label>
             <input type="number" id="dep-amount" required min="20" max="25000" value="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500" />
             <div class="grid grid-cols-4 gap-2 mt-2">
               <button type="button" onclick="setDepAmount(50)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg text-xs font-semibold">৳৫০</button>
@@ -432,16 +432,18 @@
   </div>
 
   <script>
-    const SITE_CONFIG = {
+    const DEFAULT_SETTINGS = {
+      notice: "স্বাগতম! রুম কোড ছাড়াই সরাসরি ওয়েবসাইটে লুডু খেলুন। বিকাশ ও নগদে ডিপোজিট করলেই অটো ব্যালেন্স এড হবে এবং প্রতি রেফারে বোনাস পাবেন!",
+      registerBonus: 20,
+      referBonus: 10,
       bkashNumber: "01700000000",
       nagadNumber: "01800000000",
-      telegramChannel: "https://t.me/rejavaiofficial1",
-      telegramGroup: "https://t.me/rejavaiofficial1",
-      registerBonus: 20,
-      referBonus: 10
+      minDeposit: 20,
+      singleDevice: true,
+      singleWifi: true
     };
 
-    const TOURNAMENTS = [
+    const DEFAULT_MATCHES = [
       { id: 1, title: "ফ্রি প্র্যাকটিস ম্যাচ", entry: 0, prize: 2, badge: "ফ্রি খেলুন" },
       { id: 2, title: "স্টার্টার টুর্নামেন্ট", entry: 10, prize: 18, badge: "জনপ্রিয়" },
       { id: 3, title: "সিলভার টুর্নামেন্ট", entry: 25, prize: 45, badge: "ইনস্ট্যান্ট" },
@@ -454,23 +456,62 @@
       CURRENT_USER: "ludo_pro_current_phone_v1",
       USED_TRX: "ludo_pro_used_trx_v1",
       DEPOSITS: "ludo_deposits",
-      WITHDRAWS: "ludo_withdraws"
+      WITHDRAWS: "ludo_withdraws",
+      MATCHES: "ludo_pro_matches_v1",
+      SETTINGS: "ludo_pro_settings_v1",
+      DEVICE_ID: "ludo_pro_device_id_v1",
+      DEVICE_REG_COUNT: "ludo_pro_device_reg_count_v1"
     };
 
     let currentUser = null;
     let soundEnabled = true;
 
+    function getJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function setJSON(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function getSettings() {
+      return { ...DEFAULT_SETTINGS, ...getJSON(DB_KEYS.SETTINGS, {}) };
+    }
+
+    function getMatches() {
+      const list = getJSON(DB_KEYS.MATCHES, null);
+      if (!Array.isArray(list)) {
+        setJSON(DB_KEYS.MATCHES, DEFAULT_MATCHES);
+        return DEFAULT_MATCHES;
+      }
+      return list;
+    }
+
+    function getDeviceId() {
+      let devId = localStorage.getItem(DB_KEYS.DEVICE_ID);
+      if (!devId) {
+        devId = "DEV-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+        localStorage.setItem(DB_KEYS.DEVICE_ID, devId);
+      }
+      return devId;
+    }
+
     function getUsers() {
-      return JSON.parse(localStorage.getItem(DB_KEYS.USERS) || "[]");
+      return getJSON(DB_KEYS.USERS, []);
     }
     function saveUsers(users) {
-      localStorage.setItem(DB_KEYS.USERS, JSON.stringify(users));
+      setJSON(DB_KEYS.USERS, users);
     }
     function getUsedTrx() {
-      return JSON.parse(localStorage.getItem(DB_KEYS.USED_TRX) || "[]");
+      return getJSON(DB_KEYS.USED_TRX, []);
     }
     function saveUsedTrx(list) {
-      localStorage.setItem(DB_KEYS.USED_TRX, JSON.stringify(list));
+      setJSON(DB_KEYS.USED_TRX, list);
     }
 
     function showToast(msg, isError = false) {
@@ -503,10 +544,24 @@
       document.getElementById("sound-btn").textContent = soundEnabled ? "🔊" : "🔇";
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("tg-channel-link").href = SITE_CONFIG.telegramChannel;
-      document.getElementById("tg-group-link").href = SITE_CONFIG.telegramGroup;
+    function applyAdminSettingsToUI() {
+      const s = getSettings();
+      document.getElementById("notice-text").textContent = s.notice;
+      document.getElementById("reg-bonus-text").textContent = `৳${s.registerBonus} টাকা`;
+      document.getElementById("dash-ref-bonus").textContent = `৳${s.referBonus}`;
+      document.getElementById("min-dep-label").textContent = s.minDeposit;
+      const depAmtInput = document.getElementById("dep-amount");
+      depAmtInput.min = s.minDeposit;
+      if (Number(depAmtInput.value) < Number(s.minDeposit)) {
+        depAmtInput.value = s.minDeposit;
+      }
       updatePaymentNumber();
+      renderTournaments();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      getDeviceId();
+      applyAdminSettingsToUI();
 
       const params = new URLSearchParams(window.location.search);
       const refCode = params.get("ref");
@@ -516,9 +571,14 @@
         const users = getUsers();
         const found = users.find(u => u.phone === savedPhone);
         if (found) {
-          currentUser = found;
-          openMainApp();
-          return;
+          if (found.banned) {
+            localStorage.removeItem(DB_KEYS.CURRENT_USER);
+            showToast("আপনার অ্যাকাউন্টটি ব্যান করা হয়েছে!", true);
+          } else {
+            currentUser = found;
+            openMainApp();
+            return;
+          }
         }
       }
 
@@ -526,6 +586,23 @@
       if (refCode) {
         switchAuthTab("register");
         document.getElementById("reg-ref").value = refCode.toUpperCase();
+      }
+    });
+
+    // অন্য ট্যাবে বা অ্যাডমিন প্যানেলে সেটিংস বদলালে অটো-সিঙ্ক
+    window.addEventListener("storage", () => {
+      applyAdminSettingsToUI();
+      if (currentUser) {
+        const latestUsers = getUsers();
+        const updatedMe = latestUsers.find(u => u.phone === currentUser.phone);
+        if (!updatedMe || updatedMe.banned) {
+          localStorage.removeItem(DB_KEYS.CURRENT_USER);
+          alert("আপনার অ্যাকাউন্টটি স্থগিত বা ডিলিট করা হয়েছে।");
+          location.reload();
+          return;
+        }
+        currentUser = updatedMe;
+        refreshUI();
       }
     });
 
@@ -554,6 +631,7 @@
 
     function handleRegister(e) {
       e.preventDefault();
+      const s = getSettings();
       const name = document.getElementById("reg-name").value.trim();
       const phone = document.getElementById("reg-phone").value.trim();
       const pass = document.getElementById("reg-pass").value;
@@ -567,20 +645,32 @@
         return showToast("পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না!", true);
       }
 
+      const devId = getDeviceId();
       const users = getUsers();
+
+      if (s.singleDevice || s.singleWifi) {
+        const sameDeviceUsers = users.filter(u => u.deviceId === devId && !u.banned);
+        if (sameDeviceUsers.length >= 1) {
+          return showToast("এই ডিভাইস/নেটওয়ার্ক থেকে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে!", true);
+        }
+      }
+
       if (users.some(u => u.phone === phone)) {
         return showToast("এই নাম্বার দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!", true);
       }
 
-      if (refInput) {
-        const referrerIndex = users.findIndex(u => u.refCode === refInput);
+      const regBonus = Number(s.registerBonus || 0);
+      const refBonus = Number(s.referBonus || 0);
+
+      if (refInput && refBonus > 0) {
+        const referrerIndex = users.findIndex(u => u.refCode === refInput && !u.banned);
         if (referrerIndex !== -1) {
-          users[referrerIndex].balance += SITE_CONFIG.referBonus;
-          users[referrerIndex].totalEarned += SITE_CONFIG.referBonus;
+          users[referrerIndex].balance += refBonus;
+          users[referrerIndex].totalEarned += refBonus;
           users[referrerIndex].referCount = (users[referrerIndex].referCount || 0) + 1;
           users[referrerIndex].history.unshift({
             type: "রেফার বোনাস",
-            amount: SITE_CONFIG.referBonus,
+            amount: refBonus,
             status: "Approved",
             detail: `${name} জয়েন করেছে`,
             time: new Date().toLocaleString("bn-BD")
@@ -592,19 +682,21 @@
         name,
         phone,
         pass,
+        deviceId: devId,
+        banned: false,
         refCode: generateRefCode(),
-        balance: SITE_CONFIG.registerBonus,
-        totalEarned: SITE_CONFIG.registerBonus,
+        balance: regBonus,
+        totalEarned: regBonus,
         referCount: 0,
-        history: [
+        history: regBonus > 0 ? [
           {
             type: "রেজিস্ট্রেশন বোনাস",
-            amount: SITE_CONFIG.registerBonus,
+            amount: regBonus,
             status: "Approved",
             detail: "নতুন অ্যাকাউন্ট ওয়েলকাম বোনাস",
             time: new Date().toLocaleString("bn-BD")
           }
-        ]
+        ] : []
       };
 
       users.push(newUser);
@@ -612,12 +704,13 @@
       localStorage.setItem(DB_KEYS.CURRENT_USER, phone);
       currentUser = newUser;
 
-      showToast("অ্যাকাউন্ট তৈরি সফল! ৳২০ বোনাস যোগ হয়েছে।");
+      showToast(`অ্যাকাউন্ট তৈরি সফল! ৳${regBonus} বোনাস যোগ হয়েছে।`);
       openMainApp();
     }
 
     function handleLogin(e) {
       e.preventDefault();
+      const s = getSettings();
       const phone = document.getElementById("login-phone").value.trim();
       const pass = document.getElementById("login-pass").value;
 
@@ -625,6 +718,18 @@
       const found = users.find(u => u.phone === phone && u.pass === pass);
       if (!found) {
         return showToast("ফোন নাম্বার বা পাসওয়ার্ড ভুল হয়েছে!", true);
+      }
+      if (found.banned) {
+        return showToast("আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক ব্যান করা হয়েছে!", true);
+      }
+
+      const devId = getDeviceId();
+      if ((s.singleDevice || s.singleWifi) && found.deviceId && found.deviceId !== devId) {
+        return showToast("এক ডিভাইস/নেটওয়ার্ক থেকে শুধুমাত্র অনুমোদিত অ্যাকাউন্টই চালানো যাবে!", true);
+      }
+      if (!found.deviceId) {
+        found.deviceId = devId;
+        saveUsers(users);
       }
 
       localStorage.setItem(DB_KEYS.CURRENT_USER, phone);
@@ -651,17 +756,18 @@
     function openMainApp() {
       document.getElementById("auth-screen").classList.add("hidden");
       document.getElementById("main-app").classList.remove("hidden");
+      applyAdminSettingsToUI();
       refreshUI();
-      renderTournaments();
       switchTab("dashboard");
     }
 
     function refreshUI() {
       if (!currentUser) return;
+      applyAdminSettingsToUI();
       document.getElementById("header-name").textContent = currentUser.name;
       document.getElementById("header-phone").textContent = currentUser.phone;
-      document.getElementById("header-balance").textContent = currentUser.balance.toFixed(2);
-      document.getElementById("wallet-balance").textContent = currentUser.balance.toFixed(2);
+      document.getElementById("header-balance").textContent = Number(currentUser.balance || 0).toFixed(2);
+      document.getElementById("wallet-balance").textContent = Number(currentUser.balance || 0).toFixed(2);
       document.getElementById("dash-ref-count").textContent = currentUser.referCount || 0;
 
       const baseUrl = window.location.origin + window.location.pathname;
@@ -678,11 +784,12 @@
     }
 
     function shareRefLink() {
+      const s = getSettings();
       const link = document.getElementById("ref-link-input").value;
       if (navigator.share) {
         navigator.share({
           title: "লুডু টুর্নামেন্ট প্রো - খেলে টাকা আয় করুন!",
-          text: "রুম কোড ছাড়াই সরাসরি লুডু খেলে প্রতিদিন টাকা আয় করুন। জয়েন করলেই ৳২০ ফ্রি বোনাস!",
+          text: `রুম কোড ছাড়াই সরাসরি লুডু খেলে প্রতিদিন টাকা আয় করুন। জয়েন করলেই ৳${s.registerBonus} ফ্রি বোনাস!`,
           url: link
         });
       } else {
@@ -701,10 +808,11 @@
       const activeNav = document.getElementById(`nav-${tabName}`);
       activeNav.classList.remove("text-slate-400");
       activeNav.classList.add("text-emerald-400");
+      if (tabName === "play") renderTournaments();
     }
 
     function renderLeaderboard() {
-      const users = getUsers();
+      const users = getUsers().filter(u => !u.banned);
       const demoTop = [
         { name: "তানভীর আহমেদ", totalEarned: 4850 },
         { name: "সাকিব আল হাসান", totalEarned: 3420 },
@@ -724,7 +832,7 @@
             </span>
             <span class="text-xs font-semibold text-white">${item.name}</span>
           </div>
-          <span class="text-xs font-bold text-emerald-400">৳ ${item.totalEarned.toFixed(0)}</span>
+          <span class="text-xs font-bold text-emerald-400">৳ ${Number(item.totalEarned || 0).toFixed(0)}</span>
         </div>
       `).join("");
     }
@@ -736,7 +844,7 @@
         return;
       }
       container.innerHTML = currentUser.history.map(h => {
-        const isPositive = h.type.includes("ডিপোজিট") || h.type.includes("উইন") || h.type.includes("বোনাস");
+        const isPositive = h.type.includes("ডিপোজিট") || h.type.includes("উইন") || h.type.includes("বোনাস") || h.type.includes("রিফান্ড") || h.type.includes("যোগ");
         const statusColor = h.status === "Pending" ? "text-amber-400 bg-amber-500/10" : "text-emerald-400 bg-emerald-500/10";
         return `
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
@@ -778,17 +886,19 @@
     }
 
     function updatePaymentNumber() {
-      const method = document.querySelector('input[name="dep-method"]:checked').value;
+      const s = getSettings();
+      const methodEl = document.querySelector('input[name="dep-method"]:checked');
+      const method = methodEl ? methodEl.value : "bKash";
       const label = document.getElementById("pay-number-label");
       const numEl = document.getElementById("admin-pay-number");
       if (method === "bKash") {
         label.textContent = "বিকাশ পার্সোনাল নাম্বার (Send Money)";
         label.className = "text-[11px] text-pink-400 font-semibold";
-        numEl.textContent = SITE_CONFIG.bkashNumber;
+        numEl.textContent = s.bkashNumber;
       } else {
         label.textContent = "নগদ পার্সোনাল নাম্বার (Send Money)";
         label.className = "text-[11px] text-orange-400 font-semibold";
-        numEl.textContent = SITE_CONFIG.nagadNumber;
+        numEl.textContent = s.nagadNumber;
       }
     }
 
@@ -804,13 +914,15 @@
 
     function handleDeposit(e) {
       e.preventDefault();
+      const s = getSettings();
+      const minDep = Number(s.minDeposit || 20);
       const method = document.querySelector('input[name="dep-method"]:checked').value;
       const amount = parseFloat(document.getElementById("dep-amount").value);
       const sender = document.getElementById("dep-sender").value.trim();
       const trxId = document.getElementById("dep-trxid").value.trim().toUpperCase();
 
-      if (amount < 20) {
-        return showToast("সর্বনিম্ন ডিপোজিট ৳২০ টাকা!", true);
+      if (amount < minDep) {
+        return showToast(`সর্বনিম্ন ডিপোজিট ৳${minDep} টাকা!`, true);
       }
       if (!/^01[3-9]\d{8}$/.test(sender)) {
         return showToast("সঠিক ১১ ডিজিটের সেন্ডার নাম্বার দিন!", true);
@@ -827,7 +939,7 @@
       usedTrx.push(trxId);
       saveUsedTrx(usedTrx);
 
-      const allDeposits = JSON.parse(localStorage.getItem(DB_KEYS.DEPOSITS) || "[]");
+      const allDeposits = getJSON(DB_KEYS.DEPOSITS, []);
       allDeposits.unshift({
         id: "DEP" + Date.now(),
         userName: currentUser.name,
@@ -839,7 +951,7 @@
         status: "Approved",
         time: new Date().toLocaleString("bn-BD")
       });
-      localStorage.setItem(DB_KEYS.DEPOSITS, JSON.stringify(allDeposits));
+      setJSON(DB_KEYS.DEPOSITS, allDeposits);
 
       currentUser.balance += amount;
       currentUser.history.unshift({
@@ -875,7 +987,7 @@
       currentUser.balance -= amount;
       const reqId = "WIT" + Date.now();
 
-      const allWithdraws = JSON.parse(localStorage.getItem(DB_KEYS.WITHDRAWS) || "[]");
+      const allWithdraws = getJSON(DB_KEYS.WITHDRAWS, []);
       allWithdraws.unshift({
         id: reqId,
         userName: currentUser.name,
@@ -886,7 +998,7 @@
         status: "Pending",
         time: new Date().toLocaleString("bn-BD")
       });
-      localStorage.setItem(DB_KEYS.WITHDRAWS, JSON.stringify(allWithdraws));
+      setJSON(DB_KEYS.WITHDRAWS, allWithdraws);
 
       currentUser.history.unshift({
         type: `${method} উইথড্র`,
@@ -902,15 +1014,21 @@
     }
 
     function renderTournaments() {
+      const matches = getMatches();
       const container = document.getElementById("tournament-cards");
-      container.innerHTML = TOURNAMENTS.map(t => `
+      if (!container) return;
+      if (matches.length === 0) {
+        container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center text-xs text-slate-400">এই মুহূর্তে কোনো ম্যাচ নেই।</div>`;
+        return;
+      }
+      container.innerHTML = matches.map(t => `
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
           <div>
             <div class="flex items-center gap-2">
               <h4 class="text-sm font-bold text-white">${t.title}</h4>
-              <span class="text-[10px] bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full font-semibold">${t.badge}</span>
+              <span class="text-[10px] bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full font-semibold">${t.badge || "টুর্নামেন্ট"}</span>
             </div>
-            <p class="text-xs text-slate-400 mt-1">এন্ট্রি ফি: <span class="text-white font-bold">${t.entry === 0 ? "ফ্রি" : "৳" + t.entry}</span> • উইন প্রাইজ: <span class="text-emerald-400 font-bold">৳${t.prize}</span></p>
+            <p class="text-xs text-slate-400 mt-1">এন্ট্রি ফি: <span class="text-white font-bold">${Number(t.entry) === 0 ? "ফ্রি" : "৳" + t.entry}</span> • উইন প্রাইজ: <span class="text-emerald-400 font-bold">৳${t.prize}</span></p>
           </div>
           <button onclick="startMatch(${t.id})" class="bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow active:scale-95 transition">
             খেলুন
@@ -945,7 +1063,8 @@
     const TURN_DURATION_MS = 12000;
 
     function startMatch(tourneyId) {
-      const tourney = TOURNAMENTS.find(t => t.id === tourneyId);
+      const matches = getMatches();
+      const tourney = matches.find(t => String(t.id) === String(tourneyId));
       if (!tourney) return;
 
       if (tourney.entry > 0 && currentUser.balance < tourney.entry) {
@@ -1258,7 +1377,7 @@
     function handleMatchEnd(isUserWin) {
       clearTurnTimer();
       game.phase = "over";
-      const prize = game.tourney.prize;
+      const prize = Number(game.tourney.prize || 0);
 
       if (isUserWin) {
         currentUser.balance += prize;
