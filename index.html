@@ -289,7 +289,9 @@
         <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow-lg">
           <p class="text-xs text-emerald-100">বর্তমান খেলার ব্যালেন্স</p>
           <h2 class="text-3xl font-bold mt-1">৳ <span id="wallet-balance">0.00</span></h2>
-          <p class="text-[11px] text-emerald-100/80 mt-2">বিকাশ ও নগদে ডিপোজিট এবং উইথড্র সুবিধা</p>
+          <p class="text-[11px] text-emerald-100/80 mt-2">
+            ডিপোজিট লিমিট: ৳<span id="limit-dep-info">২০ - ২৫০০০</span> • উইথড্র লিমিট: ৳<span id="limit-wit-info">১০০ - ২৫০০০</span>
+          </p>
         </div>
 
         <div class="grid grid-cols-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
@@ -324,7 +326,9 @@
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 mb-1">টাকার পরিমাণ (সর্বনিম্ন ৳<span id="min-dep-label">২০</span>)</label>
+            <label class="block text-xs text-slate-400 mb-1">
+              টাকার পরিমাণ (সর্বনিম্ন ৳<span id="min-dep-label">২০</span> – সর্বোচ্চ ৳<span id="max-dep-label">২৫০০০</span>)
+            </label>
             <input type="number" id="dep-amount" required min="20" max="25000" value="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500" />
             <div class="grid grid-cols-4 gap-2 mt-2">
               <button type="button" onclick="setDepAmount(50)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg text-xs font-semibold">৳৫০</button>
@@ -352,7 +356,7 @@
 
         <form id="withdraw-form" onsubmit="handleWithdraw(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5 hidden">
           <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200">
-            ℹ️ উইথড্র রিকোয়েস্ট দেওয়ার পর পেন্ডিং অবস্থায় জমা হবে এবং পর্যালোচনা শেষে পেমেন্ট পাঠানো হবে।
+            ℹ️ উত্তোলন সীমা: সর্বনিম্ন ৳<span id="min-wit-banner">১০০</span> থেকে সর্বোচ্চ ৳<span id="max-wit-banner">২৫০০০</span>। রিকোয়েস্ট পেন্ডিং অবস্থায় জমা হবে।
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
@@ -376,8 +380,10 @@
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 mb-1">উইথড্র পরিমাণ (সর্বনিম্ন ৳১০০)</label>
-            <input type="number" id="wit-amount" required min="100" placeholder="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500" />
+            <label class="block text-xs text-slate-400 mb-1">
+              উইথড্র পরিমাণ (সর্বনিম্ন ৳<span id="min-wit-label">১০০</span> – সর্বোচ্চ ৳<span id="max-wit-label">২৫০০০</span>)
+            </label>
+            <input type="number" id="wit-amount" required min="100" max="25000" placeholder="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500" />
           </div>
 
           <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg shadow-amber-500/20 transition">
@@ -439,6 +445,9 @@
       bkashNumber: "01700000000",
       nagadNumber: "01800000000",
       minDeposit: 20,
+      maxDeposit: 25000,
+      minWithdraw: 100,
+      maxWithdraw: 25000,
       singleDevice: true,
       singleWifi: true
     };
@@ -459,8 +468,7 @@
       WITHDRAWS: "ludo_withdraws",
       MATCHES: "ludo_pro_matches_v1",
       SETTINGS: "ludo_pro_settings_v1",
-      DEVICE_ID: "ludo_pro_device_id_v1",
-      DEVICE_REG_COUNT: "ludo_pro_device_reg_count_v1"
+      DEVICE_ID: "ludo_pro_device_id_v1"
     };
 
     let currentUser = null;
@@ -546,15 +554,34 @@
 
     function applyAdminSettingsToUI() {
       const s = getSettings();
+      const minDep = Number(s.minDeposit || 20);
+      const maxDep = Number(s.maxDeposit || 25000);
+      const minWit = Number(s.minWithdraw || 100);
+      const maxWit = Number(s.maxWithdraw || 25000);
+
       document.getElementById("notice-text").textContent = s.notice;
       document.getElementById("reg-bonus-text").textContent = `৳${s.registerBonus} টাকা`;
       document.getElementById("dash-ref-bonus").textContent = `৳${s.referBonus}`;
-      document.getElementById("min-dep-label").textContent = s.minDeposit;
+
+      document.getElementById("min-dep-label").textContent = minDep;
+      document.getElementById("max-dep-label").textContent = maxDep;
+      document.getElementById("min-wit-label").textContent = minWit;
+      document.getElementById("max-wit-label").textContent = maxWit;
+      document.getElementById("min-wit-banner").textContent = minWit;
+      document.getElementById("max-wit-banner").textContent = maxWit;
+      document.getElementById("limit-dep-info").textContent = `${minDep} - ${maxDep}`;
+      document.getElementById("limit-wit-info").textContent = `${minWit} - ${maxWit}`;
+
       const depAmtInput = document.getElementById("dep-amount");
-      depAmtInput.min = s.minDeposit;
-      if (Number(depAmtInput.value) < Number(s.minDeposit)) {
-        depAmtInput.value = s.minDeposit;
-      }
+      depAmtInput.min = minDep;
+      depAmtInput.max = maxDep;
+      if (Number(depAmtInput.value) < minDep) depAmtInput.value = minDep;
+      if (Number(depAmtInput.value) > maxDep) depAmtInput.value = maxDep;
+
+      const witAmtInput = document.getElementById("wit-amount");
+      witAmtInput.min = minWit;
+      witAmtInput.max = maxWit;
+
       updatePaymentNumber();
       renderTournaments();
     }
@@ -589,7 +616,6 @@
       }
     });
 
-    // অন্য ট্যাবে বা অ্যাডমিন প্যানেলে সেটিংস বদলালে অটো-সিঙ্ক
     window.addEventListener("storage", () => {
       applyAdminSettingsToUI();
       if (currentUser) {
@@ -909,6 +935,12 @@
     }
 
     function setDepAmount(amt) {
+      const s = getSettings();
+      const minDep = Number(s.minDeposit || 20);
+      const maxDep = Number(s.maxDeposit || 25000);
+      if (amt < minDep || amt > maxDep) {
+        return showToast(`ডিপোজিট সীমা ৳${minDep} থেকে ৳${maxDep} এর মধ্যে হতে হবে!`, true);
+      }
       document.getElementById("dep-amount").value = amt;
     }
 
@@ -916,13 +948,17 @@
       e.preventDefault();
       const s = getSettings();
       const minDep = Number(s.minDeposit || 20);
+      const maxDep = Number(s.maxDeposit || 25000);
       const method = document.querySelector('input[name="dep-method"]:checked').value;
       const amount = parseFloat(document.getElementById("dep-amount").value);
       const sender = document.getElementById("dep-sender").value.trim();
       const trxId = document.getElementById("dep-trxid").value.trim().toUpperCase();
 
-      if (amount < minDep) {
+      if (isNaN(amount) || amount < minDep) {
         return showToast(`সর্বনিম্ন ডিপোজিট ৳${minDep} টাকা!`, true);
+      }
+      if (amount > maxDep) {
+        return showToast(`সর্বোচ্চ ডিপোজিট ৳${maxDep} টাকা!`, true);
       }
       if (!/^01[3-9]\d{8}$/.test(sender)) {
         return showToast("সঠিক ১১ ডিজিটের সেন্ডার নাম্বার দিন!", true);
@@ -970,6 +1006,9 @@
 
     function handleWithdraw(e) {
       e.preventDefault();
+      const s = getSettings();
+      const minWit = Number(s.minWithdraw || 100);
+      const maxWit = Number(s.maxWithdraw || 25000);
       const method = document.querySelector('input[name="wit-method"]:checked').value;
       const phone = document.getElementById("wit-phone").value.trim();
       const amount = parseFloat(document.getElementById("wit-amount").value);
@@ -977,8 +1016,11 @@
       if (!/^01[3-9]\d{8}$/.test(phone)) {
         return showToast("সঠিক ১১ ডিজিটের নাম্বার দিন!", true);
       }
-      if (amount < 100) {
-        return showToast("সর্বনিম্ন উইথড্র ৳১০০ টাকা!", true);
+      if (isNaN(amount) || amount < minWit) {
+        return showToast(`সর্বনিম্ন উত্তোলন ৳${minWit} টাকা!`, true);
+      }
+      if (amount > maxWit) {
+        return showToast(`সর্বোচ্চ উত্তোলন ৳${maxWit} টাকা!`, true);
       }
       if (currentUser.balance < amount) {
         return showToast("আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই!", true);
