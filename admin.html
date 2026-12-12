@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>লুডু টুর্নামেন্ট প্রো - অ্যাডমিন প্যানেল</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Hind Siliguri', sans-serif; box-sizing: border-box; }
+    body { background-color: #070b14; color: #f8fafc; margin: 0; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#070b14] text-slate-100">
+
+  <!-- অ্যাডমিন লগইন স্ক্রিন -->
+  <div id="admin-login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-2xl mb-2">
+          🛡️
+        </div>
+        <h1 class="text-xl font-bold text-white">অ্যাডমিন কন্ট্রোল প্যানেল</h1>
+        <p class="text-xs text-slate-400 mt-1">লুডু টুর্নামেন্ট ম্যানেজমেন্ট সিস্টেম</p>
+      </div>
+
+      <form onsubmit="adminLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">অ্যাডমিন ইউজারনেম</label>
+          <input type="text" id="adm-user" required placeholder="admin" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">অ্যাডমিন পাসওয়ার্ড</label>
+          <input type="password" id="adm-pass" required placeholder="••••••••" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl transition">
+          প্যানেলে প্রবেশ করুন
+        </button>
+      </form>
+      <p class="text-[11px] text-center text-slate-500">ডিফল্ট: admin / admin123 (কোড থেকে পরিবর্তনযোগ্য)</p>
+    </div>
+  </div>
+
+  <!-- মেইন অ্যাডমিন প্যানেল -->
+  <div id="admin-panel" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl">⚡</span>
+        <div>
+          <h2 class="text-sm font-bold text-white">লুডু অ্যাডমিন প্যানেল</h2>
+          <p class="text-[11px] text-emerald-400">লাইভ কন্ট্রোল ও ইউজার ম্যানেজমেন্ট</p>
+        </div>
+      </div>
+      <button onclick="adminLogout()" class="bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-bold px-3 py-1.5 rounded-lg">
+        লগআউট
+      </button>
+    </header>
+
+    <div class="bg-slate-900/60 border-b border-slate-800 px-3 py-2 flex gap-2 overflow-x-auto text-xs font-semibold">
+      <button onclick="showAdmTab('dash')" id="atab-dash" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 shrink-0">📊 ড্যাশবোর্ড ও ইউজার</button>
+      <button onclick="showAdmTab('withdraw')" id="atab-withdraw" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 shrink-0">💸 উইথড্র ম্যানেজ</button>
+      <button onclick="showAdmTab('matches')" id="atab-matches" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 shrink-0">🎮 ম্যাচ তৈরি</button>
+      <button onclick="showAdmTab('config')" id="atab-config" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 shrink-0">⚙️ বোনাস, লিমিট ও ডিপোজিট</button>
+      <button onclick="showAdmTab('security')" id="atab-security" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 shrink-0">🔒 ডিভাইস ও Wi-Fi সেটিং</button>
+    </div>
+
+    <main class="p-4 max-w-5xl w-full mx-auto space-y-5 flex-1">
+
+      <!-- ড্যাশবোর্ড ও ইউজার কন্ট্রোল -->
+      <section id="sec-dash" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+            <p class="text-xs text-slate-400">মোট ইউজার</p>
+            <p id="stat-users" class="text-2xl font-bold text-white mt-1">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+            <p class="text-xs text-slate-400">মোট উইথড্র (Approved)</p>
+            <p id="stat-withdraw" class="text-2xl font-bold text-emerald-400 mt-1">৳0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+            <p class="text-xs text-slate-400">পেন্ডিং উইথড্র</p>
+            <p id="stat-pending-wit" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+            <p class="text-xs text-slate-400">মোট ডিপোজিট</p>
+            <p id="stat-deposits" class="text-2xl font-bold text-sky-400 mt-1">৳0</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">সব ইউজার তালিকা (ব্যালেন্স +/-, ব্যান ও ডিলিট)</h3>
+            <input type="text" id="user-search" oninput="renderUsersTable()" placeholder="নাম বা ফোন দিয়ে খুঁজুন..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div id="adm-users-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- উইথড্র ম্যানেজ -->
+      <section id="sec-withdraw" class="hidden space-y-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-3">ইউজার উইথড্র রিকোয়েস্টসমূহ</h3>
+          <div id="adm-withdraw-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- আনলিমিটেড ম্যাচ তৈরি -->
+      <section id="sec-matches" class="hidden space-y-4">
+        <form onsubmit="createMatch(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-bold text-white">নতুন লুডু টুর্নামেন্ট ম্যাচ তৈরি করুন</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">ম্যাচের নাম</label>
+              <input type="text" id="m-title" required placeholder="যেমন: VIP ম্যাচ" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">এন্ট্রি ফি (৳)</label>
+              <input type="number" id="m-entry" required min="0" value="20" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">উইন প্রাইজ (৳)</label>
+              <input type="number" id="m-prize" required min="1" value="36" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-5 py-2.5 rounded-xl">
+            + ম্যাচ যুক্ত করুন
+          </button>
+        </form>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-sm font-bold text-white">বর্তমান সক্রিয় ম্যাচসমূহ</h3>
+          <div id="adm-matches-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- নোটিশ, বোনাস, মিনিমাম/ম্যাক্সিমাম ডিপোজিট ও উইথড্র লিমিট -->
+      <section id="sec-config" class="hidden space-y-4">
+        <form onsubmit="saveSiteSettings(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+          <h3 class="text-sm font-bold text-white">নোটিশ, বোনাস, পেমেন্ট নাম্বার ও ডিপোজিট/উইথড্র লিমিট</h3>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">১. নোটিশ অপশন কন্ট্রোল (স্ক্রলিং নোটিশ)</label>
+            <input type="text" id="cfg-notice" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-amber-200" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">২. রেজিস্ট্রেশন বোনাস (৳)</label>
+              <input type="number" id="cfg-reg-bonus" required min="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">৩. প্রতি রেফার বোনাস (৳)</label>
+              <input type="number" id="cfg-ref-bonus" required min="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">ডিপোজিট সর্বনিম্ন (Min Deposit ৳)</label>
+              <input type="number" id="cfg-min-dep" required min="1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-emerald-300" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">ডিপোজিট সর্বোচ্চ (Max Deposit ৳)</label>
+              <input type="number" id="cfg-max-dep" required min="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-emerald-300" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">উত্তোলন / উইথড্র সর্বনিম্ন (Min Withdraw ৳)</label>
+              <input type="number" id="cfg-min-wit" required min="1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-amber-300" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">উত্তোলন / উইথড্র সর্বোচ্চ (Max Withdraw ৳)</label>
+              <input type="number" id="cfg-max-wit" required min="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-amber-300" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">৫. বিকাশ পার্সোনাল নাম্বার</label>
+              <input type="text" id="cfg-bkash" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-pink-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">নগদ পার্সোনাল নাম্বার</label>
+              <input type="text" id="cfg-nagad" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-orange-400" />
+            </div>
+          </div>
+
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-5 py-3 rounded-xl">
+            💾 সব সেটিংস সেভ করুন
+          </button>
+        </form>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-sm font-bold text-white">সর্বশেষ ডিপোজিট ও TrxID লগ</h3>
+          <div id="adm-deposits-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- সেটিং অপশন: ১ ডিভাইস ও ১ Wi-Fi থেকে ১ অ্যাকাউন্ট -->
+      <section id="sec-security" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+          <h3 class="text-sm font-bold text-white">সিকিউরিটি ও মাল্টি-অ্যাকাউন্ট নিয়ন্ত্রণ</h3>
+
+          <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <div>
+              <p class="text-xs font-bold text-white">এক ডিভাইস থেকে একটি অ্যাকাউন্ট</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">একই ফোন বা ব্রাউজার থেকে একাধিক নতুন অ্যাকাউন্ট খোলা সীমিত করবে</p>
+            </div>
+            <input type="checkbox" id="sec-single-device" class="w-5 h-5 accent-emerald-500 cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+            <div>
+              <p class="text-xs font-bold text-white">এক Wi-Fi / নেটওয়ার্ক থেকে একটি অ্যাকাউন্ট</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">একই Wi-Fi বা নেটওয়ার্ক থেকে একাধিক অ্যাকাউন্ট নিয়ন্ত্রণ করবে</p>
+            </div>
+            <input type="checkbox" id="sec-single-wifi" class="w-5 h-5 accent-emerald-500 cursor-pointer" />
+          </div>
+
+          <button onclick="saveSecuritySettings()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-5 py-3 rounded-xl">
+            🔒 সিকিউরিটি সেটিংস আপডেট করুন
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const ADMIN_AUTH = { user: "admin", pass: "admin123" };
+
+    const KEYS = {
+      SESSION: "ludo_admin_logged_in_v1",
+      USERS: "ludo_pro_users_v1",
+      WITHDRAWS: "ludo_withdraws",
+      DEPOSITS: "ludo_deposits",
+      MATCHES: "ludo_pro_matches_v1",
+      SETTINGS: "ludo_pro_settings_v1"
+    };
+
+    const DEFAULT_MATCHES = [
+      { id: 1, title: "ফ্রি প্র্যাকটিস ম্যাচ", entry: 0, prize: 2, badge: "ফ্রি খেলুন" },
+      { id: 2, title: "স্টার্টার টুর্নামেন্ট", entry: 10, prize: 18, badge: "জনপ্রিয়" },
+      { id: 3, title: "সিলভার টুর্নামেন্ট", entry: 25, prize: 45, badge: "ইনস্ট্যান্ট" },
+      { id: 4, title: "গোল্ড টুর্নামেন্ট", entry: 50, prize: 92, badge: "হট ম্যাচ" },
+      { id: 5, title: "ডায়মন্ড টুর্নামেন্ট", entry: 100, prize: 185, badge: "মেগা উইন" }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      notice: "স্বাগতম! রুম কোড ছাড়াই সরাসরি ওয়েবসাইটে লুডু খেলুন। বিকাশ ও নগদে ডিপোজিট করলেই অটো ব্যালেন্স এড হবে এবং প্রতি রেফারে বোনাস পাবেন!",
+      registerBonus: 20,
+      referBonus: 10,
+      bkashNumber: "01700000000",
+      nagadNumber: "01800000000",
+      minDeposit: 20,
+      maxDeposit: 25000,
+      minWithdraw: 100,
+      maxWithdraw: 25000,
+      singleDevice: true,
+      singleWifi: true
+    };
+
+    function getJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function setJSON(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!localStorage.getItem(KEYS.MATCHES)) {
+        setJSON(KEYS.MATCHES, DEFAULT_MATCHES);
+      }
+      if (!localStorage.getItem(KEYS.SETTINGS)) {
+        setJSON(KEYS.SETTINGS, DEFAULT_SETTINGS);
+      }
+      if (localStorage.getItem(KEYS.SESSION) === "true") {
+        openAdminPanel();
+      }
+    });
+
+    function adminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById("adm-user").value.trim();
+      const p = document.getElementById("adm-pass").value;
+      if (u === ADMIN_AUTH.user && p === ADMIN_AUTH.pass) {
+        localStorage.setItem(KEYS.SESSION, "true");
+        openAdminPanel();
+      } else {
+        alert("ভুল অ্যাডমিন ইউজারনেম বা পাসওয়ার্ড!");
+      }
+    }
+
+    function adminLogout() {
+      localStorage.removeItem(KEYS.SESSION);
+      location.reload();
+    }
+
+    function openAdminPanel() {
+      document.getElementById("admin-login-screen").classList.add("hidden");
+      document.getElementById("admin-panel").classList.remove("hidden");
+      loadAllAdminData();
+    }
+
+    function showAdmTab(tab) {
+      ["dash", "withdraw", "matches", "config", "security"].forEach(t => {
+        document.getElementById(`sec-${t}`).classList.add("hidden");
+        document.getElementById(`atab-${t}`).className = "px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 shrink-0";
+      });
+      document.getElementById(`sec-${tab}`).classList.remove("hidden");
+      document.getElementById(`atab-${tab}`).className = "px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 shrink-0";
+      loadAllAdminData();
+    }
+
+    function loadAllAdminData() {
+      const users = getJSON(KEYS.USERS, []);
+      const withdraws = getJSON(KEYS.WITHDRAWS, []);
+      const deposits = getJSON(KEYS.DEPOSITS, []);
+      const settings = { ...DEFAULT_SETTINGS, ...getJSON(KEYS.SETTINGS, {}) };
+
+      const approvedWithdrawSum = withdraws
+        .filter(w => w.status === "Approved")
+        .reduce((sum, w) => sum + Number(w.amount || 0), 0);
+
+      const pendingWithdrawCount = withdraws.filter(w => w.status === "Pending").length;
+      const depositSum = deposits.reduce((sum, d) => sum + Number(d.amount || 0), 0);
+
+      document.getElementById("stat-users").textContent = users.length;
+      document.getElementById("stat-withdraw").textContent = `৳${approvedWithdrawSum}`;
+      document.getElementById("stat-pending-wit").textContent = pendingWithdrawCount;
+      document.getElementById("stat-deposits").textContent = `৳${depositSum}`;
+
+      document.getElementById("cfg-notice").value = settings.notice;
+      document.getElementById("cfg-reg-bonus").value = settings.registerBonus;
+      document.getElementById("cfg-ref-bonus").value = settings.referBonus;
+      document.getElementById("cfg-min-dep").value = settings.minDeposit;
+      document.getElementById("cfg-max-dep").value = settings.maxDeposit;
+      document.getElementById("cfg-min-wit").value = settings.minWithdraw;
+      document.getElementById("cfg-max-wit").value = settings.maxWithdraw;
+      document.getElementById("cfg-bkash").value = settings.bkashNumber;
+      document.getElementById("cfg-nagad").value = settings.nagadNumber;
+      document.getElementById("sec-single-device").checked = !!settings.singleDevice;
+      document.getElementById("sec-single-wifi").checked = !!settings.singleWifi;
+
+      renderUsersTable();
+      renderWithdrawsList();
+      renderMatchesList();
+      renderDepositsList();
+    }
+
+    function renderUsersTable() {
+      const q = (document.getElementById("user-search")?.value || "").trim().toLowerCase();
+      const users = getJSON(KEYS.USERS, []);
+      const filtered = users.filter(u =>
+        (u.name || "").toLowerCase().includes(q) || (u.phone || "").includes(q)
+      );
+
+      const box = document.getElementById("adm-users-list");
+      if (filtered.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">কোনো ইউজার পাওয়া যায়নি।</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(u => {
+        const isBanned = !!u.banned;
+        return `
+          <div class="bg-slate-950 border ${isBanned ? "border-rose-500/40" : "border-slate-800"} rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-white">${u.name}</span>
+                ${isBanned ? `<span class="text-[10px] bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full">BANNED</span>` : `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full">Active</span>`}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">ফোন: ${u.phone} • ব্যালেন্স: <span class="text-emerald-400 font-bold">৳${Number(u.balance || 0).toFixed(2)}</span></p>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="adjustBalance('${u.phone}', 10)" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold px-2.5 py-1.5 rounded-lg">+৳১০</button>
+              <button onclick="adjustBalance('${u.phone}', 50)" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold px-2.5 py-1.5 rounded-lg">+৳৫০</button>
+              <button onclick="adjustBalance('${u.phone}', -10)" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold px-2.5 py-1.5 rounded-lg">-৳১০</button>
+              <button onclick="toggleBanUser('${u.phone}')" class="bg-slate-800 hover:bg-slate-700 text-xs text-white font-semibold px-2.5 py-1.5 rounded-lg">
+                ${isBanned ? "Unban" : "Ban"}
+              </button>
+              <button onclick="deleteUser('${u.phone}')" class="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 text-xs font-bold px-2.5 py-1.5 rounded-lg">
+                Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function adjustBalance(phone, delta) {
+      const users = getJSON(KEYS.USERS, []);
+      const u = users.find(x => x.phone === phone);
+      if (!u) return;
+      u.balance = Math.max(0, Number(u.balance || 0) + delta);
+      u.history = u.history || [];
+      u.history.unshift({
+        type: delta >= 0 ? "অ্যাডমিন ব্যালেন্স যোগ" : "অ্যাডমিন ব্যালেন্স কর্তন",
+        amount: Math.abs(delta),
+        status: "Approved",
+        detail: "অ্যাডমিন প্যানেল থেকে আপডেটকৃত",
+        time: new Date().toLocaleString("bn-BD")
+      });
+      setJSON(KEYS.USERS, users);
+      loadAllAdminData();
+    }
+
+    function toggleBanUser(phone) {
+      const users = getJSON(KEYS.USERS, []);
+      const u = users.find(x => x.phone === phone);
+      if (!u) return;
+      u.banned = !u.banned;
+      setJSON(KEYS.USERS, users);
+      loadAllAdminData();
+    }
+
+    function deleteUser(phone) {
+      if (!confirm("এই ইউজার অ্যাকাউন্টটি স্থায়ীভাবে ডিলিট করতে চান?")) return;
+      const users = getJSON(KEYS.USERS, []).filter(x => x.phone !== phone);
+      setJSON(KEYS.USERS, users);
+      loadAllAdminData();
+    }
+
+    function renderWithdrawsList() {
+      const withdraws = getJSON(KEYS.WITHDRAWS, []);
+      const box = document.getElementById("adm-withdraw-list");
+      if (withdraws.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">কোনো উইথড্র রিকোয়েস্ট নেই।</p>`;
+        return;
+      }
+
+      box.innerHTML = withdraws.map(w => {
+        const badgeClass =
+          w.status === "Approved"
+            ? "bg-emerald-500/15 text-emerald-400"
+            : w.status === "Rejected"
+            ? "bg-rose-500/15 text-rose-400"
+            : "bg-amber-500/15 text-amber-400";
+
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-bold text-white">${w.userName} (${w.userPhone})</p>
+              <p class="text-xs text-slate-300 mt-0.5">${w.method}: <span class="font-mono text-amber-300">${w.receivePhone}</span> • পরিমাণ: <span class="text-emerald-400 font-bold">৳${w.amount}</span></p>
+              <p class="text-[10px] text-slate-500 mt-0.5">${w.time}</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}">${w.status}</span>
+              ${w.status === "Pending" ? `
+                <button onclick="approveWithdraw('${w.id}')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg">
+                  Approve
+                </button>
+                <button onclick="rejectWithdraw('${w.id}')" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                  Reject
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function approveWithdraw(reqId) {
+      const withdraws = getJSON(KEYS.WITHDRAWS, []);
+      const w = withdraws.find(x => x.id === reqId);
+      if (!w || w.status !== "Pending") return;
+      w.status = "Approved";
+      setJSON(KEYS.WITHDRAWS, withdraws);
+
+      const users = getJSON(KEYS.USERS, []);
+      const u = users.find(x => x.phone === w.userPhone);
+      if (u && Array.isArray(u.history)) {
+        const hItem = u.history.find(h => h.type.includes("উইথড্র") && h.amount === w.amount && h.status === "Pending");
+        if (hItem) {
+          hItem.status = "Approved";
+          hItem.detail = `${w.method} (${w.receivePhone}) পেমেন্ট সম্পন্ন`;
+        }
+        setJSON(KEYS.USERS, users);
+      }
+      loadAllAdminData();
+    }
+
+    function rejectWithdraw(reqId) {
+      const withdraws = getJSON(KEYS.WITHDRAWS, []);
+      const w = withdraws.find(x => x.id === reqId);
+      if (!w || w.status !== "Pending") return;
+      w.status = "Rejected";
+      setJSON(KEYS.WITHDRAWS, withdraws);
+
+      const users = getJSON(KEYS.USERS, []);
+      const u = users.find(x => x.phone === w.userPhone);
+      if (u) {
+        u.balance = Number(u.balance || 0) + Number(w.amount || 0);
+        u.history = u.history || [];
+        u.history.unshift({
+          type: "উইথড্র রিফান্ড (Rejected)",
+          amount: Number(w.amount),
+          status: "Approved",
+          detail: "উইথড্র বাতিল হওয়ায় ব্যালেন্স ফেরত এসেছে",
+          time: new Date().toLocaleString("bn-BD")
+        });
+        setJSON(KEYS.USERS, users);
+      }
+      loadAllAdminData();
+    }
+
+    function createMatch(e) {
+      e.preventDefault();
+      const title = document.getElementById("m-title").value.trim();
+      const entry = Number(document.getElementById("m-entry").value);
+      const prize = Number(document.getElementById("m-prize").value);
+      const matches = getJSON(KEYS.MATCHES, DEFAULT_MATCHES);
+
+      matches.push({
+        id: Date.now(),
+        title,
+        entry,
+        prize,
+        badge: entry === 0 ? "ফ্রি খেলুন" : "নতুন ম্যাচ"
+      });
+      setJSON(KEYS.MATCHES, matches);
+      document.getElementById("m-title").value = "";
+      loadAllAdminData();
+      alert("নতুন ম্যাচ যুক্ত হয়েছে!");
+    }
+
+    function deleteMatch(id) {
+      const matches = getJSON(KEYS.MATCHES, DEFAULT_MATCHES).filter(m => m.id !== id);
+      setJSON(KEYS.MATCHES, matches);
+      loadAllAdminData();
+    }
+
+    function renderMatchesList() {
+      const matches = getJSON(KEYS.MATCHES, DEFAULT_MATCHES);
+      const box = document.getElementById("adm-matches-list");
+      box.innerHTML = matches.map(m => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-sm font-bold text-white">${m.title}</p>
+            <p class="text-xs text-slate-400">এন্ট্রি: ৳${m.entry} • উইন প্রাইজ: <span class="text-emerald-400 font-bold">৳${m.prize}</span></p>
+          </div>
+          <button onclick="deleteMatch(${m.id})" class="bg-rose-500/15 text-rose-400 text-xs font-bold px-3 py-1.5 rounded-lg">
+            ডিলিট
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function saveSiteSettings(e) {
+      e.preventDefault();
+      const minDep = Number(document.getElementById("cfg-min-dep").value);
+      const maxDep = Number(document.getElementById("cfg-max-dep").value);
+      const minWit = Number(document.getElementById("cfg-min-wit").value);
+      const maxWit = Number(document.getElementById("cfg-max-wit").value);
+
+      if (maxDep < minDep) {
+        return alert("সর্বোচ্চ ডিপোজিট সর্বনিম্ন ডিপোজিটের চেয়ে কম হতে পারবে না!");
+      }
+      if (maxWit < minWit) {
+        return alert("সর্বোচ্চ উত্তোলন সর্বনিম্ন উত্তোলনের চেয়ে কম হতে পারবে না!");
+      }
+
+      const prev = { ...DEFAULT_SETTINGS, ...getJSON(KEYS.SETTINGS, {}) };
+      const updated = {
+        ...prev,
+        notice: document.getElementById("cfg-notice").value.trim(),
+        registerBonus: Number(document.getElementById("cfg-reg-bonus").value),
+        referBonus: Number(document.getElementById("cfg-ref-bonus").value),
+        minDeposit: minDep,
+        maxDeposit: maxDep,
+        minWithdraw: minWit,
+        maxWithdraw: maxWit,
+        bkashNumber: document.getElementById("cfg-bkash").value.trim(),
+        nagadNumber: document.getElementById("cfg-nagad").value.trim()
+      };
+      setJSON(KEYS.SETTINGS, updated);
+      alert("সব সেটিংস সেভ করা হয়েছে!");
+    }
+
+    function saveSecuritySettings() {
+      const prev = { ...DEFAULT_SETTINGS, ...getJSON(KEYS.SETTINGS, {}) };
+      const updated = {
+        ...prev,
+        singleDevice: document.getElementById("sec-single-device").checked,
+        singleWifi: document.getElementById("sec-single-wifi").checked
+      };
+      setJSON(KEYS.SETTINGS, updated);
+      alert("ডিভাইস ও Wi-Fi সিকিউরিটি সেটিংস আপডেট হয়েছে!");
+    }
+
+    function renderDepositsList() {
+      const deposits = getJSON(KEYS.DEPOSITS, []);
+      const box = document.getElementById("adm-deposits-list");
+      if (deposits.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">কোনো ডিপোজিট রেকর্ড নেই।</p>`;
+        return;
+      }
+      box.innerHTML = deposits.slice(0, 20).map(d => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+          <div>
+            <p class="font-bold text-white">${d.userName} (${d.userPhone}) — <span class="text-emerald-400">৳${d.amount}</span></p>
+            <p class="text-slate-400">${d.method} • From: ${d.senderPhone} • TrxID: <span class="font-mono text-amber-300">${d.trxId}</span></p>
+          </div>
+          <span class="text-[10px] text-slate-500">${d.time}</span>
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
