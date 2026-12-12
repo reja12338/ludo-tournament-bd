@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>লুডু টুর্নামেন্ট প্রো - ইউজার প্যানেল</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Hind Siliguri', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .animate-marquee {
+      display: inline-block;
+      white-space: nowrap;
+      animation: marquee 18s linear infinite;
+    }
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-18deg) scale(1.12); }
+      50% { transform: rotate(18deg) scale(0.95); }
+      75% { transform: rotate(-12deg) scale(1.08); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .dice-rolling {
+      animation: diceRoll 0.45s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar {
+      width: 0px;
+      background: transparent;
+    }
+  </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex justify-center">
+
+  <div class="w-full max-w-md bg-[#0f1623] min-h-screen flex flex-col relative shadow-2xl border-x border-slate-800/70">
+
+    <!-- ==================== লগইন ও রেজিস্ট্রেশন স্ক্রিন ==================== -->
+    <div id="auth-screen" class="flex-1 flex flex-col justify-center p-6 hidden">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-gradient-to-tr from-emerald-500 to-teal-400 rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-emerald-500/20 mb-3">
+          <svg class="w-9 h-9 text-slate-950" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-white">লুডু টুর্নামেন্ট প্রো</h1>
+        <p class="text-xs text-emerald-400 mt-1">রুম কোড ছাড়াই খেলুন • জিতলেই ইনস্ট্যান্ট টাকা</p>
+      </div>
+
+      <div class="grid grid-cols-2 bg-slate-900 p-1 rounded-xl mb-5 border border-slate-800">
+        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-semibold rounded-lg bg-emerald-500 text-slate-950 transition">লগইন করুন</button>
+        <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition">নতুন অ্যাকাউন্ট</button>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">ফোন নাম্বার (১১ ডিজিট)</label>
+          <input type="tel" id="login-phone" required maxlength="11" placeholder="01XXXXXXXXX" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">পাসওয়ার্ড</label>
+          <input type="password" id="login-pass" required placeholder="আপনার পাসওয়ার্ড দিন" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-500/20 transition">
+          লগইন করুন
+        </button>
+      </form>
+
+      <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
+        <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 text-center text-xs text-emerald-300">
+          🎁 নতুন অ্যাকাউন্ট খুললেই পাচ্ছেন <span class="font-bold text-emerald-400">৳২০ টাকা</span> ফ্রি বোনাস!
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">আপনার পুরো নাম</label>
+          <input type="text" id="reg-name" required placeholder="আপনার নাম লিখুন" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">ফোন নাম্বার (১১ ডিজিট)</label>
+          <input type="tel" id="reg-phone" required maxlength="11" placeholder="01XXXXXXXXX" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">পাসওয়ার্ড</label>
+            <input type="password" id="reg-pass" required minlength="4" placeholder="******" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">কনফার্ম পাসওয়ার্ড</label>
+            <input type="password" id="reg-cpass" required minlength="4" placeholder="******" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">রেফার কোড (ঐচ্ছিক)</label>
+          <input type="text" id="reg-ref" placeholder="রেফার কোড থাকলে দিন" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-amber-300 uppercase focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-500/20 transition">
+          রেজিস্ট্রেশন সম্পন্ন করুন
+        </button>
+      </form>
+    </div>
+
+    <!-- ==================== মেইন ইউজার প্যানেল ==================== -->
+    <div id="main-app" class="flex-1 flex flex-col hidden pb-20">
+
+      <header class="sticky top-0 z-30 bg-[#0f1623]/95 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold shadow">
+            🎲
+          </div>
+          <div>
+            <h2 id="header-name" class="text-sm font-bold text-white leading-tight">ইউজার</h2>
+            <p id="header-phone" class="text-[11px] text-slate-400">01XXXXXXXXX</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div onclick="switchTab('wallet')" class="cursor-pointer bg-slate-900 border border-emerald-500/40 rounded-full pl-3 pr-1.5 py-1 flex items-center gap-2">
+            <span class="text-xs font-bold text-emerald-400">৳ <span id="header-balance">0.00</span></span>
+            <span class="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center font-bold text-sm">+</span>
+          </div>
+          <button id="sound-btn" onclick="toggleSound()" class="w-8 h-8 rounded-full bg-slate-800/80 flex items-center justify-center text-amber-400 text-sm">
+            🔊
+          </button>
+          <button onclick="handleLogout()" title="লগআউট" class="w-8 h-8 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 text-xs">
+            ⏻
+          </button>
+        </div>
+      </header>
+
+      <!-- ড্যাশবোর্ড -->
+      <section id="tab-dashboard" class="p-4 space-y-4">
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 flex items-center gap-2 overflow-hidden">
+          <span class="bg-amber-500 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded shrink-0">নোটিশ</span>
+          <div class="overflow-hidden w-full">
+            <p id="notice-text" class="text-xs text-amber-200 animate-marquee">
+              স্বাগতম! রুম কোড ছাড়াই সরাসরি ওয়েবসাইটে লুডু খেলুন। বিকাশ ও নগদে ডিপোজিট করলেই অটো ব্যালেন্স এড হবে এবং প্রতি রেফারে পাবেন ৳১০ টাকা বোনাস!
+            </p>
+          </div>
+        </div>
+
+        <div onclick="switchTab('play')" class="cursor-pointer bg-gradient-to-r from-emerald-600/25 via-teal-600/20 to-slate-900 border border-emerald-500/40 rounded-2xl p-4 flex items-center justify-between active:scale-[0.99] transition">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-lg">
+              🎮
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-bold text-white">সরাসরি লুডু টুর্নামেন্ট খেলুন</h3>
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              </div>
+              <p class="text-xs text-slate-300 mt-0.5">রুম কোড ছাড়াই ইনস্ট্যান্ট ম্যাচ • ৪টি গুটি আগে ঘরে তুললেই উইন!</p>
+            </div>
+          </div>
+          <span class="text-emerald-400 text-xl font-bold">›</span>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5">👥 রেফার করে আয় করুন</h3>
+              <p class="text-xs text-emerald-400 mt-0.5">প্রতি সফল রেফারে পাবেন ৳১০ টাকা বোনাস!</p>
+            </div>
+            <div class="text-right bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+              <p class="text-[10px] text-slate-400">মোট রেফার</p>
+              <p class="text-sm font-bold text-white"><span id="dash-ref-count">0</span> জন</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+            <p class="text-[10px] text-slate-400 mb-1">আপনার ডাইরেক্ট রেফার লিংক (লিংকে ক্লিক করলেই অটো কোড বসবে)</p>
+            <input type="text" id="ref-link-input" readonly class="w-full bg-transparent text-xs text-amber-300 font-mono focus:outline-none select-all" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="copyRefLink()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+              📋 লিংক কপি করুন
+            </button>
+            <button onclick="shareRefLink()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+              📤 শেয়ার করুন
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <h3 class="text-xs font-bold text-slate-300 mb-3 flex items-center gap-1.5">🎧 ২৪/৭ কাস্টমার সাপোর্ট ও কমিউনিটি</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <a id="tg-channel-link" href="https://t.me/rejavaiofficial1" target="_blank" class="bg-sky-500/10 border border-sky-500/30 rounded-xl p-3 flex items-center gap-2.5 hover:bg-sky-500/20 transition">
+              <div class="w-9 h-9 rounded-full bg-sky-500 flex items-center justify-center text-white font-bold shrink-0">✈️</div>
+              <div>
+                <p class="text-xs font-bold text-white">টেলিগ্রাম চ্যানেল</p>
+                <p class="text-[10px] text-sky-300">সব আপডেট ও পেমেন্ট প্রুফ</p>
+              </div>
+            </a>
+            <a id="tg-group-link" href="https://t.me/rejavaiofficial1" target="_blank" class="bg-indigo-500/10 border border-indigo-500/30 rounded-xl p-3 flex items-center gap-2.5 hover:bg-indigo-500/20 transition">
+              <div class="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold shrink-0">💬</div>
+              <div>
+                <p class="text-xs font-bold text-white">টেলিগ্রাম গ্রুপ</p>
+                <p class="text-[10px] text-indigo-300">সরাসরি সাপোর্ট কমিউনিটি</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">🏆 সেরা আয়ের লিডারবোর্ড</h3>
+            <span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full">লাইভ র‍্যাংকিং</span>
+          </div>
+          <div id="leaderboard-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- লুডু গেম প্লে -->
+      <section id="tab-play" class="p-3 hidden flex-1 flex flex-col">
+        <div id="match-lobby" class="space-y-3">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-white">আনলিমিটেড লুডু টুর্নামেন্ট</h3>
+              <p class="text-xs text-slate-400">যেকোনো ম্যাচে জয়েন করে সাথে সাথে খেলা শুরু করুন</p>
+            </div>
+            <span class="text-xs bg-emerald-500/20 text-emerald-400 font-bold px-2.5 py-1 rounded-lg">৪ গুটি মোড</span>
+          </div>
+          <div id="tournament-cards" class="space-y-2.5"></div>
+        </div>
+
+        <div id="ludo-arena" class="hidden flex-1 flex flex-col justify-between space-y-2">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs">
+            <span class="text-emerald-400 font-bold">উইন প্রাইজ: ৳<span id="arena-prize">0</span></span>
+            <span id="arena-status-badge" class="text-amber-300 font-semibold">ম্যাচ চলছে...</span>
+            <button onclick="confirmLeaveMatch()" class="text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded text-[11px]">বের হন</button>
+          </div>
+
+          <div id="opp-panel" class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between transition">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-rose-500/20 border border-rose-500 flex items-center justify-center text-rose-400 font-bold">🤖</div>
+              <div>
+                <p id="opp-name" class="text-xs font-bold text-white">প্রতিপক্ষ (লাল)</p>
+                <p class="text-[11px] text-slate-400">ঘরে ঢুকেছে: <span id="opp-home-count" class="text-rose-400 font-bold">0</span>/৪ টি গুটি</p>
+                <p id="opp-turn-text" class="text-[10px] text-slate-400">অপেক্ষমান</p>
+              </div>
+            </div>
+            <div id="opp-dice-box" class="w-12 h-12 bg-white rounded-xl shadow-md flex items-center justify-center p-1.5 opacity-80">
+              <div id="opp-dice-face" class="w-full h-full grid grid-cols-3 grid-rows-3 gap-0.5"></div>
+            </div>
+          </div>
+
+          <div class="w-full aspect-square max-w-[360px] mx-auto bg-white rounded-2xl p-1.5 shadow-2xl border-2 border-slate-700 relative">
+            <canvas id="ludo-canvas" width="450" height="450" class="w-full h-full rounded-xl cursor-pointer touch-none"></canvas>
+          </div>
+
+          <div id="user-panel" class="bg-slate-900 border-2 border-emerald-500/50 rounded-xl px-3 py-2 flex items-center justify-between transition">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500 flex items-center justify-center text-emerald-400 font-bold">👤</div>
+              <div>
+                <p class="text-xs font-bold text-white">আপনি (সবুজ গুটি)</p>
+                <p class="text-[11px] text-slate-400">ঘরে ঢুকেছে: <span id="user-home-count" class="text-emerald-400 font-bold">0</span>/৪ টি গুটি</p>
+                <p id="user-turn-text" class="text-[11px] text-amber-400 font-semibold">আপনার চাল! ছক্কায় টাচ করুন</p>
+              </div>
+            </div>
+
+            <div class="relative w-16 h-16 flex items-center justify-center">
+              <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 64 64">
+                <rect x="3" y="3" width="58" height="58" rx="14" fill="none" stroke="#1e293b" stroke-width="4" />
+                <rect id="turn-timer-rect" x="3" y="3" width="58" height="58" rx="14" fill="none" stroke="#10b981" stroke-width="4"
+                  stroke-dasharray="216" stroke-dashoffset="0" stroke-linecap="round" class="transition-all duration-100" />
+              </svg>
+              <button id="user-dice-btn" onclick="onUserDiceClick()" class="w-12 h-12 bg-white rounded-xl shadow-lg flex items-center justify-center p-1.5 active:scale-90 transition relative z-10">
+                <div id="user-dice-face" class="w-full h-full grid grid-cols-3 grid-rows-3 gap-0.5"></div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ওয়ালেট -->
+      <section id="tab-wallet" class="p-4 space-y-4 hidden">
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow-lg">
+          <p class="text-xs text-emerald-100">বর্তমান খেলার ব্যালেন্স</p>
+          <h2 class="text-3xl font-bold mt-1">৳ <span id="wallet-balance">0.00</span></h2>
+          <p class="text-[11px] text-emerald-100/80 mt-2">বিকাশ ও নগদে ডিপোজিট এবং উইথড্র সুবিধা</p>
+        </div>
+
+        <div class="grid grid-cols-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <button id="w-tab-dep" onclick="switchWalletTab('deposit')" class="py-2 text-xs font-bold rounded-lg bg-emerald-500 text-slate-950 transition">টাকা ডিপোজিট (Auto)</button>
+          <button id="w-tab-wit" onclick="switchWalletTab('withdraw')" class="py-2 text-xs font-bold rounded-lg text-slate-400 transition">টাকা উইথড্র</button>
+        </div>
+
+        <form id="deposit-form" onsubmit="handleDeposit(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="dep-method" value="bKash" checked onchange="updatePaymentNumber()" class="peer hidden" />
+              <div class="border border-slate-700 peer-checked:border-pink-500 peer-checked:bg-pink-500/10 rounded-xl p-3 text-center transition">
+                <p class="text-sm font-bold text-pink-400">বিকাশ (bKash)</p>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="dep-method" value="Nagad" onchange="updatePaymentNumber()" class="peer hidden" />
+              <div class="border border-slate-700 peer-checked:border-orange-500 peer-checked:bg-orange-500/10 rounded-xl p-3 text-center transition">
+                <p class="text-sm font-bold text-orange-400">নগদ (Nagad)</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <p id="pay-number-label" class="text-[11px] text-pink-400 font-semibold">বিকাশ পার্সোনাল নাম্বার (Send Money)</p>
+              <p id="admin-pay-number" class="text-base font-bold text-white tracking-wider mt-0.5">01700000000</p>
+            </div>
+            <button type="button" onclick="copyAdminNumber()" class="bg-slate-800 hover:bg-slate-700 text-xs text-white px-3 py-2 rounded-lg font-semibold">
+              📋 কপি
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">টাকার পরিমাণ (সর্বনিম্ন ৳২০)</label>
+            <input type="number" id="dep-amount" required min="20" max="25000" value="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500" />
+            <div class="grid grid-cols-4 gap-2 mt-2">
+              <button type="button" onclick="setDepAmount(50)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg text-xs font-semibold">৳৫০</button>
+              <button type="button" onclick="setDepAmount(100)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg text-xs font-semibold">৳১০০</button>
+              <button type="button" onclick="setDepAmount(300)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg text-xs font-semibold">৳৩০০</button>
+              <button type="button" onclick="setDepAmount(500)" class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg text-xs font-semibold">৳৫০০</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">যে নাম্বার থেকে টাকা পাঠিয়েছেন (Sender Number)</label>
+            <input type="tel" id="dep-sender" required maxlength="11" placeholder="01XXXXXXXXX" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">ট্রানজেকশন আইডি (Transaction ID / TrxID)</label>
+            <input type="text" id="dep-trxid" required minlength="8" maxlength="12" placeholder="যেমন: BHG78K9L2P" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-amber-300 uppercase font-mono focus:outline-none focus:border-emerald-500" />
+            <p class="text-[10px] text-slate-400 mt-1">⚠️ আগে টাকা Send Money করে সঠিক TrxID দিন। ভুয়া বা ডুপ্লিকেট TrxID গ্রহণযোগ্য নয়।</p>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-500/20 transition">
+            ✅ ডিপোজিট নিশ্চিত করুন ও ব্যালেন্স নিন
+          </button>
+        </form>
+
+        <form id="withdraw-form" onsubmit="handleWithdraw(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5 hidden">
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200">
+            ℹ️ উইথড্র রিকোয়েস্ট দেওয়ার পর পেন্ডিং অবস্থায় জমা হবে এবং পর্যালোচনা শেষে পেমেন্ট পাঠানো হবে।
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="wit-method" value="bKash" checked class="peer hidden" />
+              <div class="border border-slate-700 peer-checked:border-pink-500 peer-checked:bg-pink-500/10 rounded-xl p-3 text-center transition">
+                <p class="text-sm font-bold text-pink-400">বিকাশ (bKash)</p>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="wit-method" value="Nagad" class="peer hidden" />
+              <div class="border border-slate-700 peer-checked:border-orange-500 peer-checked:bg-orange-500/10 rounded-xl p-3 text-center transition">
+                <p class="text-sm font-bold text-orange-400">নগদ (Nagad)</p>
+              </div>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">রিসিভ পার্সোনাল নাম্বার</label>
+            <input type="tel" id="wit-phone" required maxlength="11" placeholder="01XXXXXXXXX" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">উইথড্র পরিমাণ (সর্বনিম্ন ৳১০০)</label>
+            <input type="number" id="wit-amount" required min="100" placeholder="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg shadow-amber-500/20 transition">
+            💸 উইথড্র রিকোয়েস্ট পাঠান
+          </button>
+        </form>
+      </section>
+
+      <!-- হিস্ট্রি -->
+      <section id="tab-history" class="p-4 space-y-3 hidden">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">লেনদেন ও গেম হিস্ট্রি</h3>
+          <span class="text-xs text-slate-400">সর্বশেষ রেকর্ড</span>
+        </div>
+        <div id="history-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- বটম নেভিগেশন -->
+      <nav class="fixed bottom-0 w-full max-w-md bg-[#0b101b]/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-4 py-2 z-30">
+        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="flex flex-col items-center justify-center text-emerald-400 gap-0.5">
+          <span class="text-lg">🏠</span>
+          <span class="text-[11px] font-semibold">ড্যাশবোর্ড</span>
+        </button>
+        <button id="nav-play" onclick="switchTab('play')" class="flex flex-col items-center justify-center text-slate-400 gap-0.5">
+          <span class="text-lg">🎲</span>
+          <span class="text-[11px] font-semibold">লুডু খেলুন</span>
+        </button>
+        <button id="nav-wallet" onclick="switchTab('wallet')" class="flex flex-col items-center justify-center text-slate-400 gap-0.5">
+          <span class="text-lg">💳</span>
+          <span class="text-[11px] font-semibold">ওয়ালেট</span>
+        </button>
+        <button id="nav-history" onclick="switchTab('history')" class="flex flex-col items-center justify-center text-slate-400 gap-0.5">
+          <span class="text-lg">📜</span>
+          <span class="text-[11px] font-semibold">হিস্ট্রি</span>
+        </button>
+      </nav>
+    </div>
+
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl hidden transition-all"></div>
+
+    <div id="result-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-5">
+      <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-xs w-full text-center space-y-4 shadow-2xl">
+        <div id="result-emoji" class="text-5xl">🏆</div>
+        <h3 id="result-title" class="text-xl font-bold text-white">অভিনন্দন! আপনি জিতেছেন</h3>
+        <p id="result-desc" class="text-xs text-slate-300">আপনার অ্যাকাউন্টে উইন প্রাইজ যোগ করা হয়েছে।</p>
+        <button onclick="closeResultModal()" class="w-full bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl">
+          ঠিক আছে
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const SITE_CONFIG = {
+      bkashNumber: "01700000000",
+      nagadNumber: "01800000000",
+      telegramChannel: "https://t.me/rejavaiofficial1",
+      telegramGroup: "https://t.me/rejavaiofficial1",
+      registerBonus: 20,
+      referBonus: 10
+    };
+
+    const TOURNAMENTS = [
+      { id: 1, title: "ফ্রি প্র্যাকটিস ম্যাচ", entry: 0, prize: 2, badge: "ফ্রি খেলুন" },
+      { id: 2, title: "স্টার্টার টুর্নামেন্ট", entry: 10, prize: 18, badge: "জনপ্রিয়" },
+      { id: 3, title: "সিলভার টুর্নামেন্ট", entry: 25, prize: 45, badge: "ইনস্ট্যান্ট" },
+      { id: 4, title: "গোল্ড টুর্নামেন্ট", entry: 50, prize: 92, badge: "হট ম্যাচ" },
+      { id: 5, title: "ডায়মন্ড টুর্নামেন্ট", entry: 100, prize: 185, badge: "মেগা উইন" }
+    ];
+
+    const DB_KEYS = {
+      USERS: "ludo_pro_users_v1",
+      CURRENT_USER: "ludo_pro_current_phone_v1",
+      USED_TRX: "ludo_pro_used_trx_v1",
+      DEPOSITS: "ludo_deposits",
+      WITHDRAWS: "ludo_withdraws"
+    };
+
+    let currentUser = null;
+    let soundEnabled = true;
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(DB_KEYS.USERS) || "[]");
+    }
+    function saveUsers(users) {
+      localStorage.setItem(DB_KEYS.USERS, JSON.stringify(users));
+    }
+    function getUsedTrx() {
+      return JSON.parse(localStorage.getItem(DB_KEYS.USED_TRX) || "[]");
+    }
+    function saveUsedTrx(list) {
+      localStorage.setItem(DB_KEYS.USED_TRX, JSON.stringify(list));
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = `fixed top-16 left-1/2 -translate-x-1/2 z-50 text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl transition-all ${
+        isError ? "bg-rose-600 text-white" : "bg-emerald-500 text-slate-950"
+      }`;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    function playBeep(freq = 520, duration = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, duration * 1000);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-btn").textContent = soundEnabled ? "🔊" : "🔇";
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("tg-channel-link").href = SITE_CONFIG.telegramChannel;
+      document.getElementById("tg-group-link").href = SITE_CONFIG.telegramGroup;
+      updatePaymentNumber();
+
+      const params = new URLSearchParams(window.location.search);
+      const refCode = params.get("ref");
+
+      const savedPhone = localStorage.getItem(DB_KEYS.CURRENT_USER);
+      if (savedPhone) {
+        const users = getUsers();
+        const found = users.find(u => u.phone === savedPhone);
+        if (found) {
+          currentUser = found;
+          openMainApp();
+          return;
+        }
+      }
+
+      document.getElementById("auth-screen").classList.remove("hidden");
+      if (refCode) {
+        switchAuthTab("register");
+        document.getElementById("reg-ref").value = refCode.toUpperCase();
+      }
+    });
+
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById("login-form");
+      const regForm = document.getElementById("register-form");
+      const loginBtn = document.getElementById("tab-login-btn");
+      const regBtn = document.getElementById("tab-register-btn");
+
+      if (tab === "login") {
+        loginForm.classList.remove("hidden");
+        regForm.classList.add("hidden");
+        loginBtn.className = "py-2.5 text-sm font-semibold rounded-lg bg-emerald-500 text-slate-950 transition";
+        regBtn.className = "py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition";
+      } else {
+        loginForm.classList.add("hidden");
+        regForm.classList.remove("hidden");
+        regBtn.className = "py-2.5 text-sm font-semibold rounded-lg bg-emerald-500 text-slate-950 transition";
+        loginBtn.className = "py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition";
+      }
+    }
+
+    function generateRefCode() {
+      return "LK" + Math.floor(100000 + Math.random() * 900000);
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById("reg-name").value.trim();
+      const phone = document.getElementById("reg-phone").value.trim();
+      const pass = document.getElementById("reg-pass").value;
+      const cpass = document.getElementById("reg-cpass").value;
+      const refInput = document.getElementById("reg-ref").value.trim().toUpperCase();
+
+      if (!/^01[3-9]\d{8}$/.test(phone)) {
+        return showToast("সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন!", true);
+      }
+      if (pass !== cpass) {
+        return showToast("পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না!", true);
+      }
+
+      const users = getUsers();
+      if (users.some(u => u.phone === phone)) {
+        return showToast("এই নাম্বার দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!", true);
+      }
+
+      if (refInput) {
+        const referrerIndex = users.findIndex(u => u.refCode === refInput);
+        if (referrerIndex !== -1) {
+          users[referrerIndex].balance += SITE_CONFIG.referBonus;
+          users[referrerIndex].totalEarned += SITE_CONFIG.referBonus;
+          users[referrerIndex].referCount = (users[referrerIndex].referCount || 0) + 1;
+          users[referrerIndex].history.unshift({
+            type: "রেফার বোনাস",
+            amount: SITE_CONFIG.referBonus,
+            status: "Approved",
+            detail: `${name} জয়েন করেছে`,
+            time: new Date().toLocaleString("bn-BD")
+          });
+        }
+      }
+
+      const newUser = {
+        name,
+        phone,
+        pass,
+        refCode: generateRefCode(),
+        balance: SITE_CONFIG.registerBonus,
+        totalEarned: SITE_CONFIG.registerBonus,
+        referCount: 0,
+        history: [
+          {
+            type: "রেজিস্ট্রেশন বোনাস",
+            amount: SITE_CONFIG.registerBonus,
+            status: "Approved",
+            detail: "নতুন অ্যাকাউন্ট ওয়েলকাম বোনাস",
+            time: new Date().toLocaleString("bn-BD")
+          }
+        ]
+      };
+
+      users.push(newUser);
+      saveUsers(users);
+      localStorage.setItem(DB_KEYS.CURRENT_USER, phone);
+      currentUser = newUser;
+
+      showToast("অ্যাকাউন্ট তৈরি সফল! ৳২০ বোনাস যোগ হয়েছে।");
+      openMainApp();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const phone = document.getElementById("login-phone").value.trim();
+      const pass = document.getElementById("login-pass").value;
+
+      const users = getUsers();
+      const found = users.find(u => u.phone === phone && u.pass === pass);
+      if (!found) {
+        return showToast("ফোন নাম্বার বা পাসওয়ার্ড ভুল হয়েছে!", true);
+      }
+
+      localStorage.setItem(DB_KEYS.CURRENT_USER, phone);
+      currentUser = found;
+      showToast("লগইন সফল হয়েছে!");
+      openMainApp();
+    }
+
+    function handleLogout() {
+      localStorage.removeItem(DB_KEYS.CURRENT_USER);
+      location.reload();
+    }
+
+    function syncUserToDB() {
+      const users = getUsers();
+      const idx = users.findIndex(u => u.phone === currentUser.phone);
+      if (idx !== -1) {
+        users[idx] = currentUser;
+        saveUsers(users);
+      }
+      refreshUI();
+    }
+
+    function openMainApp() {
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("main-app").classList.remove("hidden");
+      refreshUI();
+      renderTournaments();
+      switchTab("dashboard");
+    }
+
+    function refreshUI() {
+      if (!currentUser) return;
+      document.getElementById("header-name").textContent = currentUser.name;
+      document.getElementById("header-phone").textContent = currentUser.phone;
+      document.getElementById("header-balance").textContent = currentUser.balance.toFixed(2);
+      document.getElementById("wallet-balance").textContent = currentUser.balance.toFixed(2);
+      document.getElementById("dash-ref-count").textContent = currentUser.referCount || 0;
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      document.getElementById("ref-link-input").value = `${baseUrl}?ref=${currentUser.refCode}`;
+
+      renderLeaderboard();
+      renderHistory();
+    }
+
+    function copyRefLink() {
+      const link = document.getElementById("ref-link-input").value;
+      navigator.clipboard.writeText(link);
+      showToast("রেফার লিংক কপি হয়েছে! বন্ধুদের শেয়ার করুন।");
+    }
+
+    function shareRefLink() {
+      const link = document.getElementById("ref-link-input").value;
+      if (navigator.share) {
+        navigator.share({
+          title: "লুডু টুর্নামেন্ট প্রো - খেলে টাকা আয় করুন!",
+          text: "রুম কোড ছাড়াই সরাসরি লুডু খেলে প্রতিদিন টাকা আয় করুন। জয়েন করলেই ৳২০ ফ্রি বোনাস!",
+          url: link
+        });
+      } else {
+        copyRefLink();
+      }
+    }
+
+    function switchTab(tabName) {
+      ["dashboard", "play", "wallet", "history"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add("hidden");
+        const nav = document.getElementById(`nav-${t}`);
+        nav.classList.remove("text-emerald-400");
+        nav.classList.add("text-slate-400");
+      });
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      activeNav.classList.remove("text-slate-400");
+      activeNav.classList.add("text-emerald-400");
+    }
+
+    function renderLeaderboard() {
+      const users = getUsers();
+      const demoTop = [
+        { name: "তানভীর আহমেদ", totalEarned: 4850 },
+        { name: "সাকিব আল হাসান", totalEarned: 3420 },
+        { name: "নুসরাত জাহান", totalEarned: 2690 },
+        { name: "রাকিবুল ইসলাম", totalEarned: 1950 }
+      ];
+      const combined = [...users.map(u => ({ name: u.name, totalEarned: u.totalEarned || 0 })), ...demoTop]
+        .sort((a, b) => b.totalEarned - a.totalEarned)
+        .slice(0, 5);
+
+      const container = document.getElementById("leaderboard-list");
+      container.innerHTML = combined.map((item, idx) => `
+        <div class="bg-slate-950/90 border border-slate-800/80 rounded-xl px-3 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full ${idx === 0 ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-300"} text-xs font-bold flex items-center justify-center">
+              ${idx + 1}
+            </span>
+            <span class="text-xs font-semibold text-white">${item.name}</span>
+          </div>
+          <span class="text-xs font-bold text-emerald-400">৳ ${item.totalEarned.toFixed(0)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("history-list");
+      if (!currentUser.history || currentUser.history.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">এখনো কোনো লেনদেন হিস্ট্রি নেই।</div>`;
+        return;
+      }
+      container.innerHTML = currentUser.history.map(h => {
+        const isPositive = h.type.includes("ডিপোজিট") || h.type.includes("উইন") || h.type.includes("বোনাস");
+        const statusColor = h.status === "Pending" ? "text-amber-400 bg-amber-500/10" : "text-emerald-400 bg-emerald-500/10";
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-white">${h.type}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">${h.detail || ""}</p>
+              <p class="text-[10px] text-slate-500 mt-0.5">${h.time}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-bold ${isPositive ? "text-emerald-400" : "text-rose-400"}">
+                ${isPositive ? "+" : "-"}৳${h.amount}
+              </p>
+              <span class="inline-block text-[10px] px-2 py-0.5 rounded-full font-semibold mt-1 ${statusColor}">
+                ${h.status}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchWalletTab(tab) {
+      const depForm = document.getElementById("deposit-form");
+      const witForm = document.getElementById("withdraw-form");
+      const depBtn = document.getElementById("w-tab-dep");
+      const witBtn = document.getElementById("w-tab-wit");
+
+      if (tab === "deposit") {
+        depForm.classList.remove("hidden");
+        witForm.classList.add("hidden");
+        depBtn.className = "py-2 text-xs font-bold rounded-lg bg-emerald-500 text-slate-950 transition";
+        witBtn.className = "py-2 text-xs font-bold rounded-lg text-slate-400 transition";
+      } else {
+        depForm.classList.add("hidden");
+        witForm.classList.remove("hidden");
+        witBtn.className = "py-2 text-xs font-bold rounded-lg bg-amber-500 text-slate-950 transition";
+        depBtn.className = "py-2 text-xs font-bold rounded-lg text-slate-400 transition";
+      }
+    }
+
+    function updatePaymentNumber() {
+      const method = document.querySelector('input[name="dep-method"]:checked').value;
+      const label = document.getElementById("pay-number-label");
+      const numEl = document.getElementById("admin-pay-number");
+      if (method === "bKash") {
+        label.textContent = "বিকাশ পার্সোনাল নাম্বার (Send Money)";
+        label.className = "text-[11px] text-pink-400 font-semibold";
+        numEl.textContent = SITE_CONFIG.bkashNumber;
+      } else {
+        label.textContent = "নগদ পার্সোনাল নাম্বার (Send Money)";
+        label.className = "text-[11px] text-orange-400 font-semibold";
+        numEl.textContent = SITE_CONFIG.nagadNumber;
+      }
+    }
+
+    function copyAdminNumber() {
+      const num = document.getElementById("admin-pay-number").textContent;
+      navigator.clipboard.writeText(num);
+      showToast("পেমেন্ট নাম্বার কপি হয়েছে!");
+    }
+
+    function setDepAmount(amt) {
+      document.getElementById("dep-amount").value = amt;
+    }
+
+    function handleDeposit(e) {
+      e.preventDefault();
+      const method = document.querySelector('input[name="dep-method"]:checked').value;
+      const amount = parseFloat(document.getElementById("dep-amount").value);
+      const sender = document.getElementById("dep-sender").value.trim();
+      const trxId = document.getElementById("dep-trxid").value.trim().toUpperCase();
+
+      if (amount < 20) {
+        return showToast("সর্বনিম্ন ডিপোজিট ৳২০ টাকা!", true);
+      }
+      if (!/^01[3-9]\d{8}$/.test(sender)) {
+        return showToast("সঠিক ১১ ডিজিটের সেন্ডার নাম্বার দিন!", true);
+      }
+      if (!/^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{8,12}$/.test(trxId) || /^(.)\1+$/.test(trxId)) {
+        return showToast("সঠিক ট্রানজেকশন আইডি (TrxID) দিন! ভুয়া কোড গ্রহণযোগ্য নয়।", true);
+      }
+
+      const usedTrx = getUsedTrx();
+      if (usedTrx.includes(trxId)) {
+        return showToast("এই ট্রানজেকশন আইডি আগেই ব্যবহার করা হয়েছে!", true);
+      }
+
+      usedTrx.push(trxId);
+      saveUsedTrx(usedTrx);
+
+      const allDeposits = JSON.parse(localStorage.getItem(DB_KEYS.DEPOSITS) || "[]");
+      allDeposits.unshift({
+        id: "DEP" + Date.now(),
+        userName: currentUser.name,
+        userPhone: currentUser.phone,
+        method,
+        senderPhone: sender,
+        trxId,
+        amount,
+        status: "Approved",
+        time: new Date().toLocaleString("bn-BD")
+      });
+      localStorage.setItem(DB_KEYS.DEPOSITS, JSON.stringify(allDeposits));
+
+      currentUser.balance += amount;
+      currentUser.history.unshift({
+        type: `${method} ডিপোজিট (Auto)`,
+        amount,
+        status: "Approved",
+        detail: `TrxID: ${trxId} • From: ${sender}`,
+        time: new Date().toLocaleString("bn-BD")
+      });
+
+      syncUserToDB();
+      document.getElementById("dep-trxid").value = "";
+      playBeep(780, 0.15);
+      showToast(`সফল! আপনার ব্যালেন্সে ৳${amount} যোগ হয়েছে।`);
+    }
+
+    function handleWithdraw(e) {
+      e.preventDefault();
+      const method = document.querySelector('input[name="wit-method"]:checked').value;
+      const phone = document.getElementById("wit-phone").value.trim();
+      const amount = parseFloat(document.getElementById("wit-amount").value);
+
+      if (!/^01[3-9]\d{8}$/.test(phone)) {
+        return showToast("সঠিক ১১ ডিজিটের নাম্বার দিন!", true);
+      }
+      if (amount < 100) {
+        return showToast("সর্বনিম্ন উইথড্র ৳১০০ টাকা!", true);
+      }
+      if (currentUser.balance < amount) {
+        return showToast("আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই!", true);
+      }
+
+      currentUser.balance -= amount;
+      const reqId = "WIT" + Date.now();
+
+      const allWithdraws = JSON.parse(localStorage.getItem(DB_KEYS.WITHDRAWS) || "[]");
+      allWithdraws.unshift({
+        id: reqId,
+        userName: currentUser.name,
+        userPhone: currentUser.phone,
+        method,
+        receivePhone: phone,
+        amount,
+        status: "Pending",
+        time: new Date().toLocaleString("bn-BD")
+      });
+      localStorage.setItem(DB_KEYS.WITHDRAWS, JSON.stringify(allWithdraws));
+
+      currentUser.history.unshift({
+        type: `${method} উইথড্র`,
+        amount,
+        status: "Pending",
+        detail: `নাম্বার: ${phone} (Pending)`,
+        time: new Date().toLocaleString("bn-BD")
+      });
+
+      syncUserToDB();
+      document.getElementById("wit-amount").value = "";
+      showToast("উইথড্র রিকোয়েস্ট পাঠানো হয়েছে (Pending)!");
+    }
+
+    function renderTournaments() {
+      const container = document.getElementById("tournament-cards");
+      container.innerHTML = TOURNAMENTS.map(t => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <h4 class="text-sm font-bold text-white">${t.title}</h4>
+              <span class="text-[10px] bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full font-semibold">${t.badge}</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">এন্ট্রি ফি: <span class="text-white font-bold">${t.entry === 0 ? "ফ্রি" : "৳" + t.entry}</span> • উইন প্রাইজ: <span class="text-emerald-400 font-bold">৳${t.prize}</span></p>
+          </div>
+          <button onclick="startMatch(${t.id})" class="bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow active:scale-95 transition">
+            খেলুন
+          </button>
+        </div>
+      `).join("");
+    }
+
+    const MAIN_PATH = [
+      [1,6],[2,6],[3,6],[4,6],[5,6],
+      [6,5],[6,4],[6,3],[6,2],[6,1],[6,0],
+      [7,0],[8,0],
+      [8,1],[8,2],[8,3],[8,4],[8,5],
+      [9,6],[10,6],[11,6],[12,6],[13,6],[14,6],
+      [14,7],[14,8],
+      [13,8],[12,8],[11,8],[10,8],[9,8],
+      [8,9],[8,10],[8,11],[8,12],[8,13],[8,14],
+      [7,14],[6,14],
+      [6,13],[6,12],[6,11],[6,10],[6,9],
+      [5,8],[4,8],[3,8],[2,8],[1,8],[0,8],
+      [0,7],[0,6]
+    ];
+    const GREEN_HOME_STRETCH = [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]];
+    const RED_HOME_STRETCH   = [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]];
+    const SAFE_INDICES = [0, 8, 13, 21, 26, 34, 39, 47];
+
+    const GREEN_YARD = [[2,2],[3,2],[2,3],[3,3]];
+    const RED_YARD   = [[11,11],[12,11],[11,12],[12,12]];
+
+    let game = null;
+    let turnTimerInterval = null;
+    const TURN_DURATION_MS = 12000;
+
+    function startMatch(tourneyId) {
+      const tourney = TOURNAMENTS.find(t => t.id === tourneyId);
+      if (!tourney) return;
+
+      if (tourney.entry > 0 && currentUser.balance < tourney.entry) {
+        showToast("পর্যাপ্ত ব্যালেন্স নেই! অনুগ্রহ করে ডিপোজিট করুন।", true);
+        switchTab("wallet");
+        return;
+      }
+
+      if (tourney.entry > 0) {
+        currentUser.balance -= tourney.entry;
+        currentUser.history.unshift({
+          type: "টুর্নামেন্ট এন্ট্রি",
+          amount: tourney.entry,
+          status: "Approved",
+          detail: tourney.title,
+          time: new Date().toLocaleString("bn-BD")
+        });
+        syncUserToDB();
+      }
+
+      const botNames = ["তানভীর (ঢাকা)", "সাকিব (চট্টগ্রাম)", "রাফি (সিলেট)", "মাহমুদ (খুলনা)", "আরিফ (রাজশাহী)"];
+      const oppName = botNames[Math.floor(Math.random() * botNames.length)];
+
+      game = {
+        tourney,
+        oppName,
+        turn: "user",
+        phase: "roll",
+        dice: 6,
+        userTokens: [-1, -1, -1, -1],
+        oppTokens: [-1, -1, -1, -1]
+      };
+
+      document.getElementById("match-lobby").classList.add("hidden");
+      document.getElementById("ludo-arena").classList.remove("hidden");
+      document.getElementById("arena-prize").textContent = tourney.prize;
+      document.getElementById("opp-name").textContent = `${oppName} (লাল)`;
+      document.getElementById("user-home-count").textContent = "0";
+      document.getElementById("opp-home-count").textContent = "0";
+
+      renderDiceFace("user-dice-face", 6);
+      renderDiceFace("opp-dice-face", 6);
+      drawBoard();
+      startUserTurn();
+    }
+
+    function confirmLeaveMatch() {
+      if (confirm("আপনি কি সত্যিই ম্যাচ থেকে বের হতে চান?")) {
+        endMatchCleanup();
+      }
+    }
+
+    function endMatchCleanup() {
+      clearTurnTimer();
+      game = null;
+      document.getElementById("ludo-arena").classList.add("hidden");
+      document.getElementById("match-lobby").classList.remove("hidden");
+    }
+
+    function renderDiceFace(elementId, value) {
+      const patterns = {
+        1: [4],
+        2: [0, 8],
+        3: [0, 4, 8],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8]
+      };
+      const dots = patterns[value] || [4];
+      const el = document.getElementById(elementId);
+      let html = "";
+      for (let i = 0; i < 9; i++) {
+        if (dots.includes(i)) {
+          html += `<div class="flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-slate-900"></span></div>`;
+        } else {
+          html += `<div></div>`;
+        }
+      }
+      el.innerHTML = html;
+    }
+
+    function startTurnTimer() {
+      clearTurnTimer();
+      const rect = document.getElementById("turn-timer-rect");
+      const totalDash = 216;
+      const startTime = Date.now();
+
+      rect.style.stroke = "#10b981";
+      rect.style.strokeDashoffset = "0";
+
+      turnTimerInterval = setInterval(() => {
+        if (!game || game.turn !== "user" || game.phase === "over") {
+          clearTurnTimer();
+          return;
+        }
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / TURN_DURATION_MS, 1);
+        rect.style.strokeDashoffset = (totalDash * progress).toFixed(1);
+
+        if (progress > 0.7) {
+          rect.style.stroke = "#ef4444";
+        } else if (progress > 0.4) {
+          rect.style.stroke = "#f59e0b";
+        }
+
+        if (progress >= 1) {
+          clearTurnTimer();
+          autoPlayUserTurn();
+        }
+      }, 100);
+    }
+
+    function clearTurnTimer() {
+      if (turnTimerInterval) {
+        clearInterval(turnTimerInterval);
+        turnTimerInterval = null;
+      }
+      const rect = document.getElementById("turn-timer-rect");
+      if (rect) rect.style.strokeDashoffset = "0";
+    }
+
+    function autoPlayUserTurn() {
+      if (!game || game.turn !== "user") return;
+      if (game.phase === "roll") {
+        onUserDiceClick(true);
+      } else if (game.phase === "move") {
+        const valid = getValidMoves(game.userTokens, game.dice);
+        if (valid.length > 0) {
+          moveToken("user", valid[0]);
+        }
+      }
+    }
+
+    function startUserTurn() {
+      if (!game || game.phase === "over") return;
+      game.turn = "user";
+      game.phase = "roll";
+      document.getElementById("user-turn-text").textContent = "আপনার চাল! ছক্কায় টাচ করুন";
+      document.getElementById("opp-turn-text").textContent = "অপেক্ষমান";
+      document.getElementById("user-panel").classList.add("border-emerald-500");
+      document.getElementById("opp-panel").classList.remove("border-rose-500");
+      drawBoard();
+      startTurnTimer();
+    }
+
+    function onUserDiceClick(isAuto = false) {
+      if (!game || game.turn !== "user" || game.phase !== "roll") return;
+      clearTurnTimer();
+      game.phase = "animating";
+
+      const diceBtn = document.getElementById("user-dice-btn");
+      diceBtn.classList.add("dice-rolling");
+      playBeep(440, 0.06);
+
+      setTimeout(() => {
+        diceBtn.classList.remove("dice-rolling");
+        const val = Math.floor(Math.random() * 6) + 1;
+        game.dice = val;
+        renderDiceFace("user-dice-face", val);
+        playBeep(620, 0.08);
+
+        const valid = getValidMoves(game.userTokens, val);
+        if (valid.length === 0) {
+          document.getElementById("user-turn-text").textContent = "কোনো চাল নেই!";
+          setTimeout(() => startOppTurn(), 800);
+        } else if (valid.length === 1 || isAuto) {
+          moveToken("user", valid[0]);
+        } else {
+          game.phase = "move";
+          document.getElementById("user-turn-text").textContent = "গুটিতে টাচ করে চাল দিন";
+          drawBoard();
+          startTurnTimer();
+        }
+      }, 420);
+    }
+
+    function getValidMoves(tokens, dice) {
+      const valid = [];
+      tokens.forEach((step, idx) => {
+        if (step === -1 && dice === 6) valid.push(idx);
+        else if (step >= 0 && step + dice <= 56) valid.push(idx);
+      });
+      return valid;
+    }
+
+    function moveToken(who, tokenIdx) {
+      if (!game) return;
+      clearTurnTimer();
+      game.phase = "animating";
+
+      const tokens = who === "user" ? game.userTokens : game.oppTokens;
+      const enemyTokens = who === "user" ? game.oppTokens : game.userTokens;
+      const dice = game.dice;
+
+      if (tokens[tokenIdx] === -1) {
+        tokens[tokenIdx] = 0;
+        playBeep(700, 0.1);
+        afterMoveCheck(who, tokenIdx, false);
+        return;
+      }
+
+      let stepsLeft = dice;
+      const stepInterval = setInterval(() => {
+        tokens[tokenIdx] += 1;
+        playBeep(500 + tokens[tokenIdx] * 5, 0.04);
+        drawBoard();
+        stepsLeft--;
+
+        if (stepsLeft <= 0) {
+          clearInterval(stepInterval);
+          let captured = false;
+
+          const myStep = tokens[tokenIdx];
+          if (myStep >= 0 && myStep <= 50) {
+            const myBoardIdx = who === "user" ? myStep : (myStep + 26) % 52;
+            if (!SAFE_INDICES.includes(myBoardIdx)) {
+              enemyTokens.forEach((eStep, eIdx) => {
+                if (eStep >= 0 && eStep <= 50) {
+                  const eBoardIdx = who === "user" ? (eStep + 26) % 52 : eStep;
+                  if (myBoardIdx === eBoardIdx) {
+                    enemyTokens[eIdx] = -1;
+                    captured = true;
+                    playBeep(240, 0.2);
+                  }
+                }
+              });
+            }
+          }
+
+          afterMoveCheck(who, tokenIdx, captured);
+        }
+      }, 150);
+    }
+
+    function afterMoveCheck(who, tokenIdx, captured) {
+      drawBoard();
+      const userFinished = game.userTokens.filter(s => s === 56).length;
+      const oppFinished = game.oppTokens.filter(s => s === 56).length;
+      document.getElementById("user-home-count").textContent = userFinished;
+      document.getElementById("opp-home-count").textContent = oppFinished;
+
+      if (userFinished === 4) {
+        handleMatchEnd(true);
+        return;
+      }
+      if (oppFinished === 4) {
+        handleMatchEnd(false);
+        return;
+      }
+
+      const tokens = who === "user" ? game.userTokens : game.oppTokens;
+      const reachedHome = tokens[tokenIdx] === 56;
+      const extraTurn = game.dice === 6 || captured || reachedHome;
+
+      if (who === "user") {
+        if (extraTurn) {
+          showToast("বোনাস চাল পেয়েছেন!");
+          startUserTurn();
+        } else {
+          startOppTurn();
+        }
+      } else {
+        if (extraTurn) {
+          setTimeout(() => runOppMove(), 600);
+        } else {
+          startUserTurn();
+        }
+      }
+    }
+
+    function startOppTurn() {
+      if (!game || game.phase === "over") return;
+      game.turn = "opp";
+      game.phase = "animating";
+      document.getElementById("user-turn-text").textContent = "প্রতিপক্ষের চাল চলছে...";
+      document.getElementById("opp-turn-text").textContent = "ছক্কা মারছে...";
+      document.getElementById("user-panel").classList.remove("border-emerald-500");
+      document.getElementById("opp-panel").classList.add("border-rose-500");
+      drawBoard();
+      setTimeout(() => runOppMove(), 650);
+    }
+
+    function runOppMove() {
+      if (!game || game.phase === "over") return;
+      const oppDiceBox = document.getElementById("opp-dice-box");
+      oppDiceBox.classList.add("dice-rolling");
+
+      setTimeout(() => {
+        oppDiceBox.classList.remove("dice-rolling");
+        const val = Math.floor(Math.random() * 6) + 1;
+        game.dice = val;
+        renderDiceFace("opp-dice-face", val);
+
+        const valid = getValidMoves(game.oppTokens, val);
+        if (valid.length === 0) {
+          document.getElementById("opp-turn-text").textContent = "চাল নেই";
+          setTimeout(() => startUserTurn(), 650);
+        } else {
+          let chosen = valid[0];
+          for (const idx of valid) {
+            if (game.oppTokens[idx] + val === 56) { chosen = idx; break; }
+            if (game.oppTokens[idx] === -1) { chosen = idx; break; }
+          }
+          document.getElementById("opp-turn-text").textContent = "গুটি চালছে...";
+          moveToken("opp", chosen);
+        }
+      }, 450);
+    }
+
+    function handleMatchEnd(isUserWin) {
+      clearTurnTimer();
+      game.phase = "over";
+      const prize = game.tourney.prize;
+
+      if (isUserWin) {
+        currentUser.balance += prize;
+        currentUser.totalEarned = (currentUser.totalEarned || 0) + prize;
+        currentUser.history.unshift({
+          type: "লুডু ম্যাচ উইন",
+          amount: prize,
+          status: "Approved",
+          detail: `${game.tourney.title} জয়ী`,
+          time: new Date().toLocaleString("bn-BD")
+        });
+        syncUserToDB();
+
+        document.getElementById("result-emoji").textContent = "🏆";
+        document.getElementById("result-title").textContent = "অভিনন্দন! আপনি জিতেছেন";
+        document.getElementById("result-desc").textContent = `আপনার মেইন ব্যালেন্সে ৳${prize} যোগ করা হয়েছে।`;
+        playBeep(880, 0.3);
+      } else {
+        document.getElementById("result-emoji").textContent = "😔";
+        document.getElementById("result-title").textContent = "প্রতিপক্ষ জিতে গেছে";
+        document.getElementById("result-desc").textContent = "আবার চেষ্টা করুন এবং পরের ম্যাচে জিতে নিন!";
+      }
+
+      document.getElementById("result-modal").classList.remove("hidden");
+    }
+
+    function closeResultModal() {
+      document.getElementById("result-modal").classList.add("hidden");
+      endMatchCleanup();
+    }
+
+    document.getElementById("ludo-canvas").addEventListener("click", (e) => {
+      if (!game || game.turn !== "user" || game.phase !== "move") return;
+      const canvas = e.target;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clickX = (e.clientX - rect.left) * scaleX;
+      const clickY = (e.clientY - rect.top) * scaleY;
+      const cell = canvas.width / 15;
+
+      const valid = getValidMoves(game.userTokens, game.dice);
+      for (const idx of valid) {
+        const [gx, gy] = getTokenCoords("user", idx);
+        const px = (gx + 0.5) * cell;
+        const py = (gy + 0.5) * cell;
+        const dist = Math.hypot(clickX - px, clickY - py);
+        if (dist <= cell * 0.85) {
+          moveToken("user", idx);
+          break;
+        }
+      }
+    });
+
+    function getTokenCoords(who, idx) {
+      const step = who === "user" ? game.userTokens[idx] : game.oppTokens[idx];
+      if (step === -1) {
+        return who === "user" ? GREEN_YARD[idx] : RED_YARD[idx];
+      }
+      if (step <= 50) {
+        const pathIdx = who === "user" ? step : (step + 26) % 52;
+        return MAIN_PATH[pathIdx];
+      }
+      const homeIdx = Math.min(step - 51, 5);
+      return who === "user" ? GREEN_HOME_STRETCH[homeIdx] : RED_HOME_STRETCH[homeIdx];
+    }
+
+    function drawBoard() {
+      const canvas = document.getElementById("ludo-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width;
+      const cell = size / 15;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      drawYard(ctx, 0, 0, "#16a34a", cell);
+      drawYard(ctx, 9, 0, "#eab308", cell);
+      drawYard(ctx, 0, 9, "#2563eb", cell);
+      drawYard(ctx, 9, 9, "#dc2626", cell);
+
+      GREEN_HOME_STRETCH.slice(0, 5).forEach(([x, y]) => fillCell(ctx, x, y, "#16a34a", cell));
+      RED_HOME_STRETCH.slice(0, 5).forEach(([x, y]) => fillCell(ctx, x, y, "#dc2626", cell));
+      [[7,1],[7,2],[7,3],[7,4],[7,5]].forEach(([x, y]) => fillCell(ctx, x, y, "#eab308", cell));
+      [[7,13],[7,12],[7,11],[7,10],[7,9]].forEach(([x, y]) => fillCell(ctx, x, y, "#2563eb", cell));
+
+      fillCell(ctx, 1, 6, "#16a34a", cell);
+      fillCell(ctx, 8, 1, "#eab308", cell);
+      fillCell(ctx, 13, 8, "#dc2626", cell);
+      fillCell(ctx, 6, 13, "#2563eb", cell);
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 15; i++) {
+        for (let j = 0; j <= 15; j++) {
+          if ((i < 6 && j < 6) || (i > 8 && j < 6) || (i < 6 && j > 8) || (i > 8 && j > 8) || (i >= 6 && i <= 8 && j >= 6 && j <= 8)) continue;
+          ctx.strokeRect(i * cell, j * cell, cell, cell);
+        }
+      }
+
+      SAFE_INDICES.forEach(idx => {
+        const [sx, sy] = MAIN_PATH[idx];
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `${cell * 0.6}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("★", (sx + 0.5) * cell, (sy + 0.55) * cell);
+      });
+
+      const cx = 7.5 * cell, cy = 7.5 * cell;
+      drawTriangle(ctx, 6 * cell, 6 * cell, 6 * cell, 9 * cell, cx, cy, "#16a34a");
+      drawTriangle(ctx, 6 * cell, 6 * cell, 9 * cell, 6 * cell, cx, cy, "#eab308");
+      drawTriangle(ctx, 9 * cell, 6 * cell, 9 * cell, 9 * cell, cx, cy, "#dc2626");
+      drawTriangle(ctx, 6 * cell, 9 * cell, 9 * cell, 9 * cell, cx, cy, "#2563eb");
+
+      if (!game) return;
+
+      const validUser = (game.turn === "user" && game.phase === "move") ? getValidMoves(game.userTokens, game.dice) : [];
+
+      game.oppTokens.forEach((_, idx) => {
+        const [gx, gy] = getTokenCoords("opp", idx);
+        drawToken(ctx, (gx + 0.5) * cell, (gy + 0.5) * cell, cell * 0.36, "#dc2626", false);
+      });
+
+      game.userTokens.forEach((_, idx) => {
+        const [gx, gy] = getTokenCoords("user", idx);
+        const isMovable = validUser.includes(idx);
+        drawToken(ctx, (gx + 0.5) * cell, (gy + 0.5) * cell, cell * 0.38, "#15803d", isMovable);
+      });
+    }
+
+    function drawYard(ctx, gx, gy, color, cell) {
+      ctx.fillStyle = color;
+      ctx.fillRect(gx * cell, gy * cell, 6 * cell, 6 * cell);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect((gx + 1) * cell, (gy + 1) * cell, 4 * cell, 4 * cell, 12);
+      ctx.fill();
+
+      const spots = [[gx+2,gy+2],[gx+4,gy+2],[gx+2,gy+4],[gx+4,gy+4]];
+      spots.forEach(([sx, sy]) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(sx * cell, sy * cell, cell * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function fillCell(ctx, x, y, color, cell) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+
+    function drawTriangle(ctx, x1, y1, x2, y2, x3, y3, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x3, y3);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawToken(ctx, x, y, r, color, highlight) {
+      if (highlight) {
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.65, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  </script>
+</body>
+</html>
