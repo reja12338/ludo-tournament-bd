@@ -460,66 +460,36 @@
       { id: 5, title: "ডায়মন্ড টুর্নামেন্ট", entry: 100, prize: 185, badge: "মেগা উইন" }
     ];
 
-    const DB_KEYS = {
-      USERS: "ludo_pro_users_v1",
+    const SESSION_KEYS = {
       CURRENT_USER: "ludo_pro_current_phone_v1",
-      USED_TRX: "ludo_pro_used_trx_v1",
-      DEPOSITS: "ludo_deposits",
-      WITHDRAWS: "ludo_withdraws",
-      MATCHES: "ludo_pro_matches_v1",
-      SETTINGS: "ludo_pro_settings_v1",
       DEVICE_ID: "ludo_pro_device_id_v1"
     };
 
     let currentUser = null;
     let soundEnabled = true;
-
-    function getJSON(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (e) {
-        return fallback;
-      }
-    }
-
-    function setJSON(key, val) {
-      localStorage.setItem(key, JSON.stringify(val));
-    }
-
-    function getSettings() {
-      return { ...DEFAULT_SETTINGS, ...getJSON(DB_KEYS.SETTINGS, {}) };
-    }
-
-    function getMatches() {
-      const list = getJSON(DB_KEYS.MATCHES, null);
-      if (!Array.isArray(list)) {
-        setJSON(DB_KEYS.MATCHES, DEFAULT_MATCHES);
-        return DEFAULT_MATCHES;
-      }
-      return list;
-    }
+    let siteSettings = { ...DEFAULT_SETTINGS };
+    let siteMatches = [...DEFAULT_MATCHES];
+    let publicUsers = [];
 
     function getDeviceId() {
-      let devId = localStorage.getItem(DB_KEYS.DEVICE_ID);
+      let devId = localStorage.getItem(SESSION_KEYS.DEVICE_ID);
       if (!devId) {
         devId = "DEV-" + Math.random().toString(36).substring(2, 10).toUpperCase();
-        localStorage.setItem(DB_KEYS.DEVICE_ID, devId);
+        localStorage.setItem(SESSION_KEYS.DEVICE_ID, devId);
       }
       return devId;
     }
 
-    function getUsers() {
-      return getJSON(DB_KEYS.USERS, []);
-    }
-    function saveUsers(users) {
-      setJSON(DB_KEYS.USERS, users);
-    }
-    function getUsedTrx() {
-      return getJSON(DB_KEYS.USED_TRX, []);
-    }
-    function saveUsedTrx(list) {
-      setJSON(DB_KEYS.USED_TRX, list);
+    async function apiRequest(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "অনুরোধ সম্পন্ন করা যায়নি");
+      }
+      return data;
     }
 
     function showToast(msg, isError = false) {
@@ -552,8 +522,35 @@
       document.getElementById("sound-btn").textContent = soundEnabled ? "🔊" : "🔇";
     }
 
+    async function refreshBootstrap() {
+      try {
+        const data = await apiRequest("/api/bootstrap");
+        siteSettings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+        siteMatches = Array.isArray(data.matches) ? data.matches : DEFAULT_MATCHES;
+        publicUsers = Array.isArray(data.users) ? data.users : [];
+        applyAdminSettingsToUI();
+        renderLeaderboard();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function refreshCurrentUser() {
+      const savedPhone = localStorage.getItem(SESSION_KEYS.CURRENT_USER);
+      if (!savedPhone) return false;
+      try {
+        const data = await apiRequest(`/api/user/${encodeURIComponent(savedPhone)}`);
+        currentUser = data.user;
+        return true;
+      } catch (err) {
+        localStorage.removeItem(SESSION_KEYS.CURRENT_USER);
+        currentUser = null;
+        return false;
+      }
+    }
+
     function applyAdminSettingsToUI() {
-      const s = getSettings();
+      const s = siteSettings;
       const minDep = Number(s.minDeposit || 20);
       const maxDep = Number(s.maxDeposit || 25000);
       const minWit = Number(s.minWithdraw || 100);
@@ -586,49 +583,23 @@
       renderTournaments();
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", async () => {
       getDeviceId();
-      applyAdminSettingsToUI();
+      await refreshBootstrap();
 
       const params = new URLSearchParams(window.location.search);
       const refCode = params.get("ref");
 
-      const savedPhone = localStorage.getItem(DB_KEYS.CURRENT_USER);
-      if (savedPhone) {
-        const users = getUsers();
-        const found = users.find(u => u.phone === savedPhone);
-        if (found) {
-          if (found.banned) {
-            localStorage.removeItem(DB_KEYS.CURRENT_USER);
-            showToast("আপনার অ্যাকাউন্টটি ব্যান করা হয়েছে!", true);
-          } else {
-            currentUser = found;
-            openMainApp();
-            return;
-          }
-        }
+      const loggedIn = await refreshCurrentUser();
+      if (loggedIn && currentUser) {
+        openMainApp();
+        return;
       }
 
       document.getElementById("auth-screen").classList.remove("hidden");
       if (refCode) {
         switchAuthTab("register");
         document.getElementById("reg-ref").value = refCode.toUpperCase();
-      }
-    });
-
-    window.addEventListener("storage", () => {
-      applyAdminSettingsToUI();
-      if (currentUser) {
-        const latestUsers = getUsers();
-        const updatedMe = latestUsers.find(u => u.phone === currentUser.phone);
-        if (!updatedMe || updatedMe.banned) {
-          localStorage.removeItem(DB_KEYS.CURRENT_USER);
-          alert("আপনার অ্যাকাউন্টটি স্থগিত বা ডিলিট করা হয়েছে।");
-          location.reload();
-          return;
-        }
-        currentUser = updatedMe;
-        refreshUI();
       }
     });
 
@@ -651,18 +622,13 @@
       }
     }
 
-    function generateRefCode() {
-      return "LK" + Math.floor(100000 + Math.random() * 900000);
-    }
-
-    function handleRegister(e) {
+    async function handleRegister(e) {
       e.preventDefault();
-      const s = getSettings();
       const name = document.getElementById("reg-name").value.trim();
       const phone = document.getElementById("reg-phone").value.trim();
       const pass = document.getElementById("reg-pass").value;
       const cpass = document.getElementById("reg-cpass").value;
-      const refInput = document.getElementById("reg-ref").value.trim().toUpperCase();
+      const refCode = document.getElementById("reg-ref").value.trim().toUpperCase();
 
       if (!/^01[3-9]\d{8}$/.test(phone)) {
         return showToast("সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন!", true);
@@ -671,112 +637,44 @@
         return showToast("পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না!", true);
       }
 
-      const devId = getDeviceId();
-      const users = getUsers();
-
-      if (s.singleDevice || s.singleWifi) {
-        const sameDeviceUsers = users.filter(u => u.deviceId === devId && !u.banned);
-        if (sameDeviceUsers.length >= 1) {
-          return showToast("এই ডিভাইস/নেটওয়ার্ক থেকে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে!", true);
-        }
+      try {
+        const data = await apiRequest("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ name, phone, pass, deviceId: getDeviceId(), refCode })
+        });
+        currentUser = data.user;
+        localStorage.setItem(SESSION_KEYS.CURRENT_USER, currentUser.phone);
+        await refreshBootstrap();
+        showToast(`অ্যাকাউন্ট তৈরি সফল! ৳${siteSettings.registerBonus} বোনাস যোগ হয়েছে।`);
+        openMainApp();
+      } catch (err) {
+        showToast(err.message, true);
       }
-
-      if (users.some(u => u.phone === phone)) {
-        return showToast("এই নাম্বার দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!", true);
-      }
-
-      const regBonus = Number(s.registerBonus || 0);
-      const refBonus = Number(s.referBonus || 0);
-
-      if (refInput && refBonus > 0) {
-        const referrerIndex = users.findIndex(u => u.refCode === refInput && !u.banned);
-        if (referrerIndex !== -1) {
-          users[referrerIndex].balance += refBonus;
-          users[referrerIndex].totalEarned += refBonus;
-          users[referrerIndex].referCount = (users[referrerIndex].referCount || 0) + 1;
-          users[referrerIndex].history.unshift({
-            type: "রেফার বোনাস",
-            amount: refBonus,
-            status: "Approved",
-            detail: `${name} জয়েন করেছে`,
-            time: new Date().toLocaleString("bn-BD")
-          });
-        }
-      }
-
-      const newUser = {
-        name,
-        phone,
-        pass,
-        deviceId: devId,
-        banned: false,
-        refCode: generateRefCode(),
-        balance: regBonus,
-        totalEarned: regBonus,
-        referCount: 0,
-        history: regBonus > 0 ? [
-          {
-            type: "রেজিস্ট্রেশন বোনাস",
-            amount: regBonus,
-            status: "Approved",
-            detail: "নতুন অ্যাকাউন্ট ওয়েলকাম বোনাস",
-            time: new Date().toLocaleString("bn-BD")
-          }
-        ] : []
-      };
-
-      users.push(newUser);
-      saveUsers(users);
-      localStorage.setItem(DB_KEYS.CURRENT_USER, phone);
-      currentUser = newUser;
-
-      showToast(`অ্যাকাউন্ট তৈরি সফল! ৳${regBonus} বোনাস যোগ হয়েছে।`);
-      openMainApp();
     }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
-      const s = getSettings();
       const phone = document.getElementById("login-phone").value.trim();
       const pass = document.getElementById("login-pass").value;
 
-      const users = getUsers();
-      const found = users.find(u => u.phone === phone && u.pass === pass);
-      if (!found) {
-        return showToast("ফোন নাম্বার বা পাসওয়ার্ড ভুল হয়েছে!", true);
+      try {
+        const data = await apiRequest("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ phone, pass, deviceId: getDeviceId() })
+        });
+        currentUser = data.user;
+        localStorage.setItem(SESSION_KEYS.CURRENT_USER, currentUser.phone);
+        await refreshBootstrap();
+        showToast("লগইন সফল হয়েছে!");
+        openMainApp();
+      } catch (err) {
+        showToast(err.message, true);
       }
-      if (found.banned) {
-        return showToast("আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক ব্যান করা হয়েছে!", true);
-      }
-
-      const devId = getDeviceId();
-      if ((s.singleDevice || s.singleWifi) && found.deviceId && found.deviceId !== devId) {
-        return showToast("এক ডিভাইস/নেটওয়ার্ক থেকে শুধুমাত্র অনুমোদিত অ্যাকাউন্টই চালানো যাবে!", true);
-      }
-      if (!found.deviceId) {
-        found.deviceId = devId;
-        saveUsers(users);
-      }
-
-      localStorage.setItem(DB_KEYS.CURRENT_USER, phone);
-      currentUser = found;
-      showToast("লগইন সফল হয়েছে!");
-      openMainApp();
     }
 
     function handleLogout() {
-      localStorage.removeItem(DB_KEYS.CURRENT_USER);
+      localStorage.removeItem(SESSION_KEYS.CURRENT_USER);
       location.reload();
-    }
-
-    function syncUserToDB() {
-      const users = getUsers();
-      const idx = users.findIndex(u => u.phone === currentUser.phone);
-      if (idx !== -1) {
-        users[idx] = currentUser;
-        saveUsers(users);
-      }
-      refreshUI();
     }
 
     function openMainApp() {
@@ -810,12 +708,11 @@
     }
 
     function shareRefLink() {
-      const s = getSettings();
       const link = document.getElementById("ref-link-input").value;
       if (navigator.share) {
         navigator.share({
           title: "লুডু টুর্নামেন্ট প্রো - খেলে টাকা আয় করুন!",
-          text: `রুম কোড ছাড়াই সরাসরি লুডু খেলে প্রতিদিন টাকা আয় করুন। জয়েন করলেই ৳${s.registerBonus} ফ্রি বোনাস!`,
+          text: `রুম কোড ছাড়াই সরাসরি লুডু খেলে প্রতিদিন টাকা আয় করুন। জয়েন করলেই ৳${siteSettings.registerBonus} ফ্রি বোনাস!`,
           url: link
         });
       } else {
@@ -823,7 +720,7 @@
       }
     }
 
-    function switchTab(tabName) {
+    async function switchTab(tabName) {
       ["dashboard", "play", "wallet", "history"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add("hidden");
         const nav = document.getElementById(`nav-${t}`);
@@ -834,18 +731,23 @@
       const activeNav = document.getElementById(`nav-${tabName}`);
       activeNav.classList.remove("text-slate-400");
       activeNav.classList.add("text-emerald-400");
+
+      await refreshBootstrap();
+      if (currentUser) {
+        await refreshCurrentUser();
+        refreshUI();
+      }
       if (tabName === "play") renderTournaments();
     }
 
     function renderLeaderboard() {
-      const users = getUsers().filter(u => !u.banned);
       const demoTop = [
         { name: "তানভীর আহমেদ", totalEarned: 4850 },
         { name: "সাকিব আল হাসান", totalEarned: 3420 },
         { name: "নুসরাত জাহান", totalEarned: 2690 },
         { name: "রাকিবুল ইসলাম", totalEarned: 1950 }
       ];
-      const combined = [...users.map(u => ({ name: u.name, totalEarned: u.totalEarned || 0 })), ...demoTop]
+      const combined = [...publicUsers.map(u => ({ name: u.name, totalEarned: u.totalEarned || 0 })), ...demoTop]
         .sort((a, b) => b.totalEarned - a.totalEarned)
         .slice(0, 5);
 
@@ -912,7 +814,6 @@
     }
 
     function updatePaymentNumber() {
-      const s = getSettings();
       const methodEl = document.querySelector('input[name="dep-method"]:checked');
       const method = methodEl ? methodEl.value : "bKash";
       const label = document.getElementById("pay-number-label");
@@ -920,11 +821,11 @@
       if (method === "bKash") {
         label.textContent = "বিকাশ পার্সোনাল নাম্বার (Send Money)";
         label.className = "text-[11px] text-pink-400 font-semibold";
-        numEl.textContent = s.bkashNumber;
+        numEl.textContent = siteSettings.bkashNumber;
       } else {
         label.textContent = "নগদ পার্সোনাল নাম্বার (Send Money)";
         label.className = "text-[11px] text-orange-400 font-semibold";
-        numEl.textContent = s.nagadNumber;
+        numEl.textContent = siteSettings.nagadNumber;
       }
     }
 
@@ -935,135 +836,75 @@
     }
 
     function setDepAmount(amt) {
-      const s = getSettings();
-      const minDep = Number(s.minDeposit || 20);
-      const maxDep = Number(s.maxDeposit || 25000);
+      const minDep = Number(siteSettings.minDeposit || 20);
+      const maxDep = Number(siteSettings.maxDeposit || 25000);
       if (amt < minDep || amt > maxDep) {
         return showToast(`ডিপোজিট সীমা ৳${minDep} থেকে ৳${maxDep} এর মধ্যে হতে হবে!`, true);
       }
       document.getElementById("dep-amount").value = amt;
     }
 
-    function handleDeposit(e) {
+    async function handleDeposit(e) {
       e.preventDefault();
-      const s = getSettings();
-      const minDep = Number(s.minDeposit || 20);
-      const maxDep = Number(s.maxDeposit || 25000);
       const method = document.querySelector('input[name="dep-method"]:checked').value;
       const amount = parseFloat(document.getElementById("dep-amount").value);
-      const sender = document.getElementById("dep-sender").value.trim();
+      const senderPhone = document.getElementById("dep-sender").value.trim();
       const trxId = document.getElementById("dep-trxid").value.trim().toUpperCase();
 
-      if (isNaN(amount) || amount < minDep) {
-        return showToast(`সর্বনিম্ন ডিপোজিট ৳${minDep} টাকা!`, true);
+      try {
+        const data = await apiRequest("/api/wallet/deposit", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser.phone,
+            method,
+            amount,
+            senderPhone,
+            trxId
+          })
+        });
+        currentUser = data.user;
+        refreshUI();
+        document.getElementById("dep-trxid").value = "";
+        playBeep(780, 0.15);
+        showToast(`সফল! আপনার ব্যালেন্সে ৳${amount} যোগ হয়েছে।`);
+      } catch (err) {
+        showToast(err.message, true);
       }
-      if (amount > maxDep) {
-        return showToast(`সর্বোচ্চ ডিপোজিট ৳${maxDep} টাকা!`, true);
-      }
-      if (!/^01[3-9]\d{8}$/.test(sender)) {
-        return showToast("সঠিক ১১ ডিজিটের সেন্ডার নাম্বার দিন!", true);
-      }
-      if (!/^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{8,12}$/.test(trxId) || /^(.)\1+$/.test(trxId)) {
-        return showToast("সঠিক ট্রানজেকশন আইডি (TrxID) দিন! ভুয়া কোড গ্রহণযোগ্য নয়।", true);
-      }
-
-      const usedTrx = getUsedTrx();
-      if (usedTrx.includes(trxId)) {
-        return showToast("এই ট্রানজেকশন আইডি আগেই ব্যবহার করা হয়েছে!", true);
-      }
-
-      usedTrx.push(trxId);
-      saveUsedTrx(usedTrx);
-
-      const allDeposits = getJSON(DB_KEYS.DEPOSITS, []);
-      allDeposits.unshift({
-        id: "DEP" + Date.now(),
-        userName: currentUser.name,
-        userPhone: currentUser.phone,
-        method,
-        senderPhone: sender,
-        trxId,
-        amount,
-        status: "Approved",
-        time: new Date().toLocaleString("bn-BD")
-      });
-      setJSON(DB_KEYS.DEPOSITS, allDeposits);
-
-      currentUser.balance += amount;
-      currentUser.history.unshift({
-        type: `${method} ডিপোজিট (Auto)`,
-        amount,
-        status: "Approved",
-        detail: `TrxID: ${trxId} • From: ${sender}`,
-        time: new Date().toLocaleString("bn-BD")
-      });
-
-      syncUserToDB();
-      document.getElementById("dep-trxid").value = "";
-      playBeep(780, 0.15);
-      showToast(`সফল! আপনার ব্যালেন্সে ৳${amount} যোগ হয়েছে।`);
     }
 
-    function handleWithdraw(e) {
+    async function handleWithdraw(e) {
       e.preventDefault();
-      const s = getSettings();
-      const minWit = Number(s.minWithdraw || 100);
-      const maxWit = Number(s.maxWithdraw || 25000);
       const method = document.querySelector('input[name="wit-method"]:checked').value;
-      const phone = document.getElementById("wit-phone").value.trim();
+      const receivePhone = document.getElementById("wit-phone").value.trim();
       const amount = parseFloat(document.getElementById("wit-amount").value);
 
-      if (!/^01[3-9]\d{8}$/.test(phone)) {
-        return showToast("সঠিক ১১ ডিজিটের নাম্বার দিন!", true);
+      try {
+        const data = await apiRequest("/api/wallet/withdraw", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser.phone,
+            method,
+            receivePhone,
+            amount
+          })
+        });
+        currentUser = data.user;
+        refreshUI();
+        document.getElementById("wit-amount").value = "";
+        showToast("উইথড্র রিকোয়েস্ট পাঠানো হয়েছে (Pending)!");
+      } catch (err) {
+        showToast(err.message, true);
       }
-      if (isNaN(amount) || amount < minWit) {
-        return showToast(`সর্বনিম্ন উত্তোলন ৳${minWit} টাকা!`, true);
-      }
-      if (amount > maxWit) {
-        return showToast(`সর্বোচ্চ উত্তোলন ৳${maxWit} টাকা!`, true);
-      }
-      if (currentUser.balance < amount) {
-        return showToast("আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই!", true);
-      }
-
-      currentUser.balance -= amount;
-      const reqId = "WIT" + Date.now();
-
-      const allWithdraws = getJSON(DB_KEYS.WITHDRAWS, []);
-      allWithdraws.unshift({
-        id: reqId,
-        userName: currentUser.name,
-        userPhone: currentUser.phone,
-        method,
-        receivePhone: phone,
-        amount,
-        status: "Pending",
-        time: new Date().toLocaleString("bn-BD")
-      });
-      setJSON(DB_KEYS.WITHDRAWS, allWithdraws);
-
-      currentUser.history.unshift({
-        type: `${method} উইথড্র`,
-        amount,
-        status: "Pending",
-        detail: `নাম্বার: ${phone} (Pending)`,
-        time: new Date().toLocaleString("bn-BD")
-      });
-
-      syncUserToDB();
-      document.getElementById("wit-amount").value = "";
-      showToast("উইথড্র রিকোয়েস্ট পাঠানো হয়েছে (Pending)!");
     }
 
     function renderTournaments() {
-      const matches = getMatches();
       const container = document.getElementById("tournament-cards");
       if (!container) return;
-      if (matches.length === 0) {
+      if (siteMatches.length === 0) {
         container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center text-xs text-slate-400">এই মুহূর্তে কোনো ম্যাচ নেই।</div>`;
         return;
       }
-      container.innerHTML = matches.map(t => `
+      container.innerHTML = siteMatches.map(t => `
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
           <div>
             <div class="flex items-center gap-2">
@@ -1104,27 +945,25 @@
     let turnTimerInterval = null;
     const TURN_DURATION_MS = 12000;
 
-    function startMatch(tourneyId) {
-      const matches = getMatches();
-      const tourney = matches.find(t => String(t.id) === String(tourneyId));
+    async function startMatch(tourneyId) {
+      const tourney = siteMatches.find(t => String(t.id) === String(tourneyId));
       if (!tourney) return;
 
-      if (tourney.entry > 0 && currentUser.balance < tourney.entry) {
-        showToast("পর্যাপ্ত ব্যালেন্স নেই! অনুগ্রহ করে ডিপোজিট করুন।", true);
-        switchTab("wallet");
-        return;
-      }
-
-      if (tourney.entry > 0) {
-        currentUser.balance -= tourney.entry;
-        currentUser.history.unshift({
-          type: "টুর্নামেন্ট এন্ট্রি",
-          amount: tourney.entry,
-          status: "Approved",
-          detail: tourney.title,
-          time: new Date().toLocaleString("bn-BD")
+      try {
+        const res = await apiRequest("/api/match/result", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser.phone,
+            matchId: tourney.id,
+            outcome: "start"
+          })
         });
-        syncUserToDB();
+        currentUser = res.user;
+        refreshUI();
+      } catch (err) {
+        showToast(err.message, true);
+        if (err.message.includes("ব্যালেন্স")) switchTab("wallet");
+        return;
       }
 
       const botNames = ["তানভীর (ঢাকা)", "সাকিব (চট্টগ্রাম)", "রাফি (সিলেট)", "মাহমুদ (খুলনা)", "আরিফ (রাজশাহী)"];
@@ -1416,22 +1255,26 @@
       }, 450);
     }
 
-    function handleMatchEnd(isUserWin) {
+    async function handleMatchEnd(isUserWin) {
       clearTurnTimer();
       game.phase = "over";
       const prize = Number(game.tourney.prize || 0);
 
       if (isUserWin) {
-        currentUser.balance += prize;
-        currentUser.totalEarned = (currentUser.totalEarned || 0) + prize;
-        currentUser.history.unshift({
-          type: "লুডু ম্যাচ উইন",
-          amount: prize,
-          status: "Approved",
-          detail: `${game.tourney.title} জয়ী`,
-          time: new Date().toLocaleString("bn-BD")
-        });
-        syncUserToDB();
+        try {
+          const res = await apiRequest("/api/match/result", {
+            method: "POST",
+            body: JSON.stringify({
+              phone: currentUser.phone,
+              matchId: game.tourney.id,
+              outcome: "win"
+            })
+          });
+          currentUser = res.user;
+          refreshUI();
+        } catch (err) {
+          console.error(err);
+        }
 
         document.getElementById("result-emoji").textContent = "🏆";
         document.getElementById("result-title").textContent = "অভিনন্দন! আপনি জিতেছেন";
