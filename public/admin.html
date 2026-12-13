@@ -37,7 +37,7 @@
           প্যানেলে প্রবেশ করুন
         </button>
       </form>
-      <p class="text-[11px] text-center text-slate-500">ডিফল্ট: admin / admin123 (কোড থেকে পরিবর্তনযোগ্য)</p>
+      <p class="text-[11px] text-center text-slate-500">ডিফল্ট: admin / admin123</p>
     </div>
   </div>
 
@@ -48,7 +48,7 @@
         <span class="text-xl">⚡</span>
         <div>
           <h2 class="text-sm font-bold text-white">লুডু অ্যাডমিন প্যানেল</h2>
-          <p class="text-[11px] text-emerald-400">লাইভ কন্ট্রোল ও ইউজার ম্যানেজমেন্ট</p>
+          <p class="text-[11px] text-emerald-400">MongoDB লাইভ কন্ট্রোল ও ইউজার ম্যানেজমেন্ট</p>
         </div>
       </div>
       <button onclick="adminLogout()" class="bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-bold px-3 py-1.5 rounded-lg">
@@ -230,59 +230,30 @@
 
   <script>
     const ADMIN_AUTH = { user: "admin", pass: "admin123" };
+    const SESSION_KEY = "ludo_admin_logged_in_v1";
 
-    const KEYS = {
-      SESSION: "ludo_admin_logged_in_v1",
-      USERS: "ludo_pro_users_v1",
-      WITHDRAWS: "ludo_withdraws",
-      DEPOSITS: "ludo_deposits",
-      MATCHES: "ludo_pro_matches_v1",
-      SETTINGS: "ludo_pro_settings_v1"
+    let overviewData = {
+      users: [],
+      withdraws: [],
+      deposits: [],
+      settings: {},
+      matches: []
     };
 
-    const DEFAULT_MATCHES = [
-      { id: 1, title: "ফ্রি প্র্যাকটিস ম্যাচ", entry: 0, prize: 2, badge: "ফ্রি খেলুন" },
-      { id: 2, title: "স্টার্টার টুর্নামেন্ট", entry: 10, prize: 18, badge: "জনপ্রিয়" },
-      { id: 3, title: "সিলভার টুর্নামেন্ট", entry: 25, prize: 45, badge: "ইনস্ট্যান্ট" },
-      { id: 4, title: "গোল্ড টুর্নামেন্ট", entry: 50, prize: 92, badge: "হট ম্যাচ" },
-      { id: 5, title: "ডায়মন্ড টুর্নামেন্ট", entry: 100, prize: 185, badge: "মেগা উইন" }
-    ];
-
-    const DEFAULT_SETTINGS = {
-      notice: "স্বাগতম! রুম কোড ছাড়াই সরাসরি ওয়েবসাইটে লুডু খেলুন। বিকাশ ও নগদে ডিপোজিট করলেই অটো ব্যালেন্স এড হবে এবং প্রতি রেফারে বোনাস পাবেন!",
-      registerBonus: 20,
-      referBonus: 10,
-      bkashNumber: "01700000000",
-      nagadNumber: "01800000000",
-      minDeposit: 20,
-      maxDeposit: 25000,
-      minWithdraw: 100,
-      maxWithdraw: 25000,
-      singleDevice: true,
-      singleWifi: true
-    };
-
-    function getJSON(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (e) {
-        return fallback;
+    async function apiRequest(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "অনুরোধ সম্পন্ন করা যায়নি");
       }
-    }
-
-    function setJSON(key, val) {
-      localStorage.setItem(key, JSON.stringify(val));
+      return data;
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      if (!localStorage.getItem(KEYS.MATCHES)) {
-        setJSON(KEYS.MATCHES, DEFAULT_MATCHES);
-      }
-      if (!localStorage.getItem(KEYS.SETTINGS)) {
-        setJSON(KEYS.SETTINGS, DEFAULT_SETTINGS);
-      }
-      if (localStorage.getItem(KEYS.SESSION) === "true") {
+      if (sessionStorage.getItem(SESSION_KEY) === "true") {
         openAdminPanel();
       }
     });
@@ -292,7 +263,7 @@
       const u = document.getElementById("adm-user").value.trim();
       const p = document.getElementById("adm-pass").value;
       if (u === ADMIN_AUTH.user && p === ADMIN_AUTH.pass) {
-        localStorage.setItem(KEYS.SESSION, "true");
+        sessionStorage.setItem(SESSION_KEY, "true");
         openAdminPanel();
       } else {
         alert("ভুল অ্যাডমিন ইউজারনেম বা পাসওয়ার্ড!");
@@ -300,7 +271,7 @@
     }
 
     function adminLogout() {
-      localStorage.removeItem(KEYS.SESSION);
+      sessionStorage.removeItem(SESSION_KEY);
       location.reload();
     }
 
@@ -320,11 +291,15 @@
       loadAllAdminData();
     }
 
-    function loadAllAdminData() {
-      const users = getJSON(KEYS.USERS, []);
-      const withdraws = getJSON(KEYS.WITHDRAWS, []);
-      const deposits = getJSON(KEYS.DEPOSITS, []);
-      const settings = { ...DEFAULT_SETTINGS, ...getJSON(KEYS.SETTINGS, {}) };
+    async function loadAllAdminData() {
+      try {
+        overviewData = await apiRequest("/api/admin/overview");
+      } catch (err) {
+        alert(err.message);
+        return;
+      }
+
+      const { users, withdraws, deposits, settings } = overviewData;
 
       const approvedWithdrawSum = withdraws
         .filter(w => w.status === "Approved")
@@ -338,15 +313,15 @@
       document.getElementById("stat-pending-wit").textContent = pendingWithdrawCount;
       document.getElementById("stat-deposits").textContent = `৳${depositSum}`;
 
-      document.getElementById("cfg-notice").value = settings.notice;
-      document.getElementById("cfg-reg-bonus").value = settings.registerBonus;
-      document.getElementById("cfg-ref-bonus").value = settings.referBonus;
-      document.getElementById("cfg-min-dep").value = settings.minDeposit;
-      document.getElementById("cfg-max-dep").value = settings.maxDeposit;
-      document.getElementById("cfg-min-wit").value = settings.minWithdraw;
-      document.getElementById("cfg-max-wit").value = settings.maxWithdraw;
-      document.getElementById("cfg-bkash").value = settings.bkashNumber;
-      document.getElementById("cfg-nagad").value = settings.nagadNumber;
+      document.getElementById("cfg-notice").value = settings.notice ?? "";
+      document.getElementById("cfg-reg-bonus").value = settings.registerBonus ?? 20;
+      document.getElementById("cfg-ref-bonus").value = settings.referBonus ?? 10;
+      document.getElementById("cfg-min-dep").value = settings.minDeposit ?? 20;
+      document.getElementById("cfg-max-dep").value = settings.maxDeposit ?? 25000;
+      document.getElementById("cfg-min-wit").value = settings.minWithdraw ?? 100;
+      document.getElementById("cfg-max-wit").value = settings.maxWithdraw ?? 25000;
+      document.getElementById("cfg-bkash").value = settings.bkashNumber ?? "01700000000";
+      document.getElementById("cfg-nagad").value = settings.nagadNumber ?? "01800000000";
       document.getElementById("sec-single-device").checked = !!settings.singleDevice;
       document.getElementById("sec-single-wifi").checked = !!settings.singleWifi;
 
@@ -358,7 +333,7 @@
 
     function renderUsersTable() {
       const q = (document.getElementById("user-search")?.value || "").trim().toLowerCase();
-      const users = getJSON(KEYS.USERS, []);
+      const users = overviewData.users || [];
       const filtered = users.filter(u =>
         (u.name || "").toLowerCase().includes(q) || (u.phone || "").includes(q)
       );
@@ -397,41 +372,44 @@
       }).join("");
     }
 
-    function adjustBalance(phone, delta) {
-      const users = getJSON(KEYS.USERS, []);
-      const u = users.find(x => x.phone === phone);
-      if (!u) return;
-      u.balance = Math.max(0, Number(u.balance || 0) + delta);
-      u.history = u.history || [];
-      u.history.unshift({
-        type: delta >= 0 ? "অ্যাডমিন ব্যালেন্স যোগ" : "অ্যাডমিন ব্যালেন্স কর্তন",
-        amount: Math.abs(delta),
-        status: "Approved",
-        detail: "অ্যাডমিন প্যানেল থেকে আপডেটকৃত",
-        time: new Date().toLocaleString("bn-BD")
-      });
-      setJSON(KEYS.USERS, users);
-      loadAllAdminData();
+    async function adjustBalance(phone, delta) {
+      try {
+        await apiRequest("/api/admin/users/balance", {
+          method: "POST",
+          body: JSON.stringify({ phone, delta })
+        });
+        await loadAllAdminData();
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
-    function toggleBanUser(phone) {
-      const users = getJSON(KEYS.USERS, []);
-      const u = users.find(x => x.phone === phone);
-      if (!u) return;
-      u.banned = !u.banned;
-      setJSON(KEYS.USERS, users);
-      loadAllAdminData();
+    async function toggleBanUser(phone) {
+      try {
+        await apiRequest("/api/admin/users/ban", {
+          method: "POST",
+          body: JSON.stringify({ phone })
+        });
+        await loadAllAdminData();
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
-    function deleteUser(phone) {
+    async function deleteUser(phone) {
       if (!confirm("এই ইউজার অ্যাকাউন্টটি স্থায়ীভাবে ডিলিট করতে চান?")) return;
-      const users = getJSON(KEYS.USERS, []).filter(x => x.phone !== phone);
-      setJSON(KEYS.USERS, users);
-      loadAllAdminData();
+      try {
+        await apiRequest(`/api/admin/users/${encodeURIComponent(phone)}`, {
+          method: "DELETE"
+        });
+        await loadAllAdminData();
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     function renderWithdrawsList() {
-      const withdraws = getJSON(KEYS.WITHDRAWS, []);
+      const withdraws = overviewData.withdraws || [];
       const box = document.getElementById("adm-withdraw-list");
       if (withdraws.length === 0) {
         box.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">কোনো উইথড্র রিকোয়েস্ট নেই।</p>`;
@@ -470,78 +448,54 @@
       }).join("");
     }
 
-    function approveWithdraw(reqId) {
-      const withdraws = getJSON(KEYS.WITHDRAWS, []);
-      const w = withdraws.find(x => x.id === reqId);
-      if (!w || w.status !== "Pending") return;
-      w.status = "Approved";
-      setJSON(KEYS.WITHDRAWS, withdraws);
-
-      const users = getJSON(KEYS.USERS, []);
-      const u = users.find(x => x.phone === w.userPhone);
-      if (u && Array.isArray(u.history)) {
-        const hItem = u.history.find(h => h.type.includes("উইথড্র") && h.amount === w.amount && h.status === "Pending");
-        if (hItem) {
-          hItem.status = "Approved";
-          hItem.detail = `${w.method} (${w.receivePhone}) পেমেন্ট সম্পন্ন`;
-        }
-        setJSON(KEYS.USERS, users);
+    async function approveWithdraw(reqId) {
+      try {
+        await apiRequest(`/api/admin/withdraws/${encodeURIComponent(reqId)}/approve`, { method: "POST" });
+        await loadAllAdminData();
+      } catch (err) {
+        alert(err.message);
       }
-      loadAllAdminData();
     }
 
-    function rejectWithdraw(reqId) {
-      const withdraws = getJSON(KEYS.WITHDRAWS, []);
-      const w = withdraws.find(x => x.id === reqId);
-      if (!w || w.status !== "Pending") return;
-      w.status = "Rejected";
-      setJSON(KEYS.WITHDRAWS, withdraws);
-
-      const users = getJSON(KEYS.USERS, []);
-      const u = users.find(x => x.phone === w.userPhone);
-      if (u) {
-        u.balance = Number(u.balance || 0) + Number(w.amount || 0);
-        u.history = u.history || [];
-        u.history.unshift({
-          type: "উইথড্র রিফান্ড (Rejected)",
-          amount: Number(w.amount),
-          status: "Approved",
-          detail: "উইথড্র বাতিল হওয়ায় ব্যালেন্স ফেরত এসেছে",
-          time: new Date().toLocaleString("bn-BD")
-        });
-        setJSON(KEYS.USERS, users);
+    async function rejectWithdraw(reqId) {
+      try {
+        await apiRequest(`/api/admin/withdraws/${encodeURIComponent(reqId)}/reject`, { method: "POST" });
+        await loadAllAdminData();
+      } catch (err) {
+        alert(err.message);
       }
-      loadAllAdminData();
     }
 
-    function createMatch(e) {
+    async function createMatch(e) {
       e.preventDefault();
       const title = document.getElementById("m-title").value.trim();
       const entry = Number(document.getElementById("m-entry").value);
       const prize = Number(document.getElementById("m-prize").value);
-      const matches = getJSON(KEYS.MATCHES, DEFAULT_MATCHES);
 
-      matches.push({
-        id: Date.now(),
-        title,
-        entry,
-        prize,
-        badge: entry === 0 ? "ফ্রি খেলুন" : "নতুন ম্যাচ"
-      });
-      setJSON(KEYS.MATCHES, matches);
-      document.getElementById("m-title").value = "";
-      loadAllAdminData();
-      alert("নতুন ম্যাচ যুক্ত হয়েছে!");
+      try {
+        await apiRequest("/api/admin/matches", {
+          method: "POST",
+          body: JSON.stringify({ title, entry, prize })
+        });
+        document.getElementById("m-title").value = "";
+        await loadAllAdminData();
+        alert("নতুন ম্যাচ যুক্ত হয়েছে!");
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
-    function deleteMatch(id) {
-      const matches = getJSON(KEYS.MATCHES, DEFAULT_MATCHES).filter(m => m.id !== id);
-      setJSON(KEYS.MATCHES, matches);
-      loadAllAdminData();
+    async function deleteMatch(id) {
+      try {
+        await apiRequest(`/api/admin/matches/${encodeURIComponent(id)}`, { method: "DELETE" });
+        await loadAllAdminData();
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     function renderMatchesList() {
-      const matches = getJSON(KEYS.MATCHES, DEFAULT_MATCHES);
+      const matches = overviewData.matches || [];
       const box = document.getElementById("adm-matches-list");
       box.innerHTML = matches.map(m => `
         <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
@@ -556,7 +510,7 @@
       `).join("");
     }
 
-    function saveSiteSettings(e) {
+    async function saveSiteSettings(e) {
       e.preventDefault();
       const minDep = Number(document.getElementById("cfg-min-dep").value);
       const maxDep = Number(document.getElementById("cfg-max-dep").value);
@@ -570,36 +524,46 @@
         return alert("সর্বোচ্চ উত্তোলন সর্বনিম্ন উত্তোলনের চেয়ে কম হতে পারবে না!");
       }
 
-      const prev = { ...DEFAULT_SETTINGS, ...getJSON(KEYS.SETTINGS, {}) };
-      const updated = {
-        ...prev,
-        notice: document.getElementById("cfg-notice").value.trim(),
-        registerBonus: Number(document.getElementById("cfg-reg-bonus").value),
-        referBonus: Number(document.getElementById("cfg-ref-bonus").value),
-        minDeposit: minDep,
-        maxDeposit: maxDep,
-        minWithdraw: minWit,
-        maxWithdraw: maxWit,
-        bkashNumber: document.getElementById("cfg-bkash").value.trim(),
-        nagadNumber: document.getElementById("cfg-nagad").value.trim()
-      };
-      setJSON(KEYS.SETTINGS, updated);
-      alert("সব সেটিংস সেভ করা হয়েছে!");
+      try {
+        await apiRequest("/api/admin/settings", {
+          method: "POST",
+          body: JSON.stringify({
+            notice: document.getElementById("cfg-notice").value.trim(),
+            registerBonus: Number(document.getElementById("cfg-reg-bonus").value),
+            referBonus: Number(document.getElementById("cfg-ref-bonus").value),
+            minDeposit: minDep,
+            maxDeposit: maxDep,
+            minWithdraw: minWit,
+            maxWithdraw: maxWit,
+            bkashNumber: document.getElementById("cfg-bkash").value.trim(),
+            nagadNumber: document.getElementById("cfg-nagad").value.trim()
+          })
+        });
+        await loadAllAdminData();
+        alert("সব সেটিংস MongoDB-তে সেভ করা হয়েছে!");
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
-    function saveSecuritySettings() {
-      const prev = { ...DEFAULT_SETTINGS, ...getJSON(KEYS.SETTINGS, {}) };
-      const updated = {
-        ...prev,
-        singleDevice: document.getElementById("sec-single-device").checked,
-        singleWifi: document.getElementById("sec-single-wifi").checked
-      };
-      setJSON(KEYS.SETTINGS, updated);
-      alert("ডিভাইস ও Wi-Fi সিকিউরিটি সেটিংস আপডেট হয়েছে!");
+    async function saveSecuritySettings() {
+      try {
+        await apiRequest("/api/admin/settings", {
+          method: "POST",
+          body: JSON.stringify({
+            singleDevice: document.getElementById("sec-single-device").checked,
+            singleWifi: document.getElementById("sec-single-wifi").checked
+          })
+        });
+        await loadAllAdminData();
+        alert("ডিভাইস ও Wi-Fi সিকিউরিটি সেটিংস আপডেট হয়েছে!");
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     function renderDepositsList() {
-      const deposits = getJSON(KEYS.DEPOSITS, []);
+      const deposits = overviewData.deposits || [];
       const box = document.getElementById("adm-deposits-list");
       if (deposits.length === 0) {
         box.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">কোনো ডিপোজিট রেকর্ড নেই।</p>`;
